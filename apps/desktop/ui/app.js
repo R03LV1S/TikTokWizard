@@ -70,17 +70,26 @@ async function handleFiles(paths, skipSave = false) {
   $("#btn-align").style.display = state.audio && state.lyrics ? "inline-block" : "none";
 }
 
-let alignPct = 0;
+let alignPct = 0, alignLabel = "Starting…", alignStart = 0, alignTimer = null;
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 function setAlignProgress(pct, label) {
   alignPct = Math.max(alignPct, Math.min(100, pct));
+  if (label) alignLabel = label;
   $("#align-bar").style.width = `${alignPct}%`;
-  $("#align-pct").textContent = `${Math.round(alignPct)}% · ${label}`;
+  const elapsed = alignStart ? (Date.now() - alignStart) / 1000 : 0;
+  const est = alignPct >= 10 && alignPct < 100 ? ` · ~${fmtTime(elapsed * (100 - alignPct) / alignPct)} left` : "";
+  $("#align-pct").textContent = `${Math.round(alignPct)}% · ${fmtTime(elapsed)} elapsed${est} · ${alignLabel}`;
 }
 
 $("#btn-align").addEventListener("click", async () => {
   if (!invoke || !state.audio || !state.lyrics) return;
   show("align");
-  alignPct = 0;
+  alignPct = 0; alignStart = Date.now();
+  clearInterval(alignTimer);
+  alignTimer = setInterval(() => setAlignProgress(alignPct, alignLabel), 1000);
   $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)...";
   $("#align-progress-wrap").style.display = "block";
   setAlignProgress(2, "Initializing…");
@@ -99,6 +108,7 @@ $("#btn-align").addEventListener("click", async () => {
   } catch (e) {
     $("#align-out").textContent = `Error: ${e}`;
   } finally {
+    clearInterval(alignTimer);
     setTimeout(() => { $("#align-progress-wrap").style.display = "none"; }, 1200);
   }
 });
