@@ -50,8 +50,14 @@ fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<
     let stdout = child.stdout.take().ok_or("no stdout")?;
     let stderr = child.stderr.take().ok_or("no stderr")?;
     let app_clone = app.cloned();
+    let log_path = config_path().parent().unwrap().join("worker.log");
+    let _ = std::fs::create_dir_all(log_path.parent().unwrap());
+    let mut log_file = std::fs::OpenOptions::new().create(true).append(true).open(&log_path).ok();
     let log_thread = std::thread::spawn(move || {
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if let Some(ref mut f) = log_file {
+                let _ = writeln!(f, "{line}");
+            }
             if let Some(ref h) = app_clone {
                 let _ = h.emit("worker://log", &line);
             }
