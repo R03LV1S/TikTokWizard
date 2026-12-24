@@ -65,16 +65,28 @@ def _align(p: dict) -> dict:
 
     from src.align_v2.pipeline import V5AlignmentEngine  # noqa: PLC0415
 
-    out_dir = audio_path.parent / f"{audio_path.stem}_tw_out"
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
+    elif platform.system() == "Darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    slug = "".join(c for c in str(p.get("job_id") or audio_path.stem) if c.isalnum())[:24] or "default"
+    out_dir = base / "TikTokWizard" / "projects" / slug / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem_mode = "fast" if p.get("stem") == "kim_vocal_2" else "hq"
     engine = V5AlignmentEngine(stem_mode=stem_mode)
-    manifest = engine.run(
-        str(lyrics_path),
-        str(audio_path),
-        str(out_dir),
-        log=lambda msg: sys.stderr.write(f"[align] {msg}\n"),
-    )
+    try:
+        manifest = engine.run(
+            str(lyrics_path),
+            str(audio_path),
+            str(out_dir),
+            log=lambda msg: sys.stderr.write(f"[align] {msg}\n"),
+        )
+    except Exception:
+        import shutil  # noqa: PLC0415
+        shutil.rmtree(out_dir, ignore_errors=True)
+        raise
     return {
         "out_dir": str(out_dir),
         "manifest_path": str(out_dir / "alignment_manifest.json"),
