@@ -58,7 +58,15 @@ async function handleFiles(paths, skipSave = false) {
       jobId = await invoke("content_id", { dto: { audio_path: state.audio, lyrics_path: state.lyrics } });
       state.jobId = jobId;
       if (!skipSave) {
-        state.projects = [{ job_id: jobId, audio: state.audio, lyrics: state.lyrics, ass: state.ass }, ...state.projects.filter((p) => p.job_id !== jobId)].slice(0, 12);
+        const bak = await invoke("backup_project_files", { jobId, audio: state.audio, lyrics: state.lyrics }).catch(() => ({}));
+        state.projects = [{
+          job_id: jobId,
+          audio: state.audio,
+          lyrics: state.lyrics,
+          audio_backup: bak.audio_backup || null,
+          lyrics_backup: bak.lyrics_backup || null,
+          ass: state.ass,
+        }, ...state.projects.filter((p) => p.job_id !== jobId)].slice(0, 12);
         renderSavedProjects();
         saveAllSettings();
       }

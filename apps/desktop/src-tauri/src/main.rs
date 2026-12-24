@@ -149,6 +149,21 @@ async fn pick_files() -> Vec<String> {
 }
 
 #[tauri::command]
+fn backup_project_files(job_id: String, audio: Option<String>, lyrics: Option<String>) -> Result<Value, String> {
+    let slug: String = job_id.chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect();
+    let dir = config_path().parent().ok_or("no config dir")?.join("projects").join(slug);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let copy_one = |src: Option<String>| -> Option<String> {
+        let p = PathBuf::from(src?);
+        if !p.is_file() { return None; }
+        let dst = dir.join(p.file_name()?);
+        if !dst.exists() { let _ = std::fs::copy(&p, &dst); }
+        Some(dst.to_string_lossy().into_owned())
+    };
+    Ok(json!({ "audio_backup": copy_one(audio), "lyrics_backup": copy_one(lyrics) }))
+}
+
+#[tauri::command]
 fn clear_cache() -> Result<String, String> {
     let dir = config_path().parent().ok_or("no config dir")?.to_path_buf();
     let mut cleared = 0usize;
@@ -214,7 +229,7 @@ async fn run_auto_heal(app: AppHandle) -> Result<Value, String> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, clear_cache, open_folder, pick_files,
+            app_info, content_id, load_settings, save_settings, backup_project_files, clear_cache, open_folder, pick_files,
             probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal
         ])
         .run(tauri::generate_context!())
