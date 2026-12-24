@@ -117,15 +117,44 @@ def _save_editor(p: dict) -> dict:
 
 
 def _auto_heal(_: dict) -> dict:
+    import importlib.metadata  # noqa: PLC0415
     import importlib.util  # noqa: PLC0415
     import shutil  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
 
-    fixes: list[str] = []
-    checks: dict[str, bool] = {}
-    for mod in ("torch", "soundfile", "numpy", "faster_whisper", "audio_separator"):
-        checks[mod] = importlib.util.find_spec(mod) is not None
-    checks["ffmpeg"] = shutil.which("ffmpeg") is not None
-    return {"checks": checks, "fixes": fixes, "ok": all(checks.values())}
+    packages: dict[str, str | None] = {}
+    for mod in ("torch", "torchaudio", "soundfile", "numpy", "faster_whisper", "audio_separator", "transformers", "onnxruntime", "scipy", "librosa"):
+        if importlib.util.find_spec(mod) is not None:
+            try:
+                packages[mod] = importlib.metadata.version(mod.replace("_", "-"))
+            except Exception:
+                packages[mod] = "installed"
+        else:
+            packages[mod] = None
+
+    tools = {t: (shutil.which(t) is not None) for t in ("ffmpeg", "git", "cargo")}
+    caps = _caps({})
+
+    repo_root = Path(__file__).resolve().parents[3]
+    git_info: dict[str, str | None] = {"local_head": None, "remote_head": None}
+    if tools["git"] and (repo_root / ".git").exists():
+        try:
+            git_info["local_head"] = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "--short", "HEAD"], text=True, timeout=3).strip()
+            out = subprocess.check_output(["git", "-C", str(repo_root), "ls-remote", "origin", "HEAD"], text=True, timeout=5).strip()
+            if out:
+                git_info["remote_head"] = out.split()[0][:7]
+        except Exception:
+            pass
+
+    return {
+        "python": platform.python_version(),
+        "backends": caps.get("backends", ["cpu"]),
+        "packages": packages,
+        "tools": tools,
+        "git": git_info,
+        "up_to_date": bool(git_info["local_head"] and git_info["local_head"] == git_info["remote_head"]),
+        "ok": all(v is not None for v in packages.values()) and tools["ffmpeg"],
+    }
 
 
 HANDLERS: dict[str, Callable[[dict], dict]] = {
