@@ -14,12 +14,15 @@ function renderSavedProjects() {
   wrap.style.display = "block";
   grid.innerHTML = "";
   for (const proj of state.projects) {
+    const title = (baseName(proj.audio) || "Untitled").replace(/\.[^.]+$/, "");
     const card = document.createElement("button");
     card.className = "glass-inset";
-    card.style.cssText = "text-align:left;padding:12px 14px;cursor:pointer;color:var(--text);border:1px solid var(--edge-dim)";
-    card.innerHTML = `<div style="font-weight:600;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${baseName(proj.audio) || "Untitled"}</div>`
-      + `<div class="muted" style="font-size:.78em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${baseName(proj.lyrics)}</div>`
-      + `<div class="muted mono" style="font-size:.7em;padding:4px 0 0;opacity:.7">${proj.job_id.slice(0, 18)}…</div>`;
+    card.style.cssText = "display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 14px;cursor:pointer;color:var(--text);border:1px solid var(--edge-dim);transition:transform .2s var(--ease),border-color .2s";
+    card.innerHTML = `<div style="font-size:32px;line-height:1;margin-bottom:8px">📁</div>`
+      + `<div style="font-weight:600;font-size:.92em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>`
+      + `<div class="muted" style="font-size:.75em;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${baseName(proj.lyrics)}</div>`;
+    card.addEventListener("mouseenter", () => { card.style.transform = "translateY(-2px)"; card.style.borderColor = "var(--accent-2)"; });
+    card.addEventListener("mouseleave", () => { card.style.transform = ""; card.style.borderColor = "var(--edge-dim)"; });
     card.addEventListener("click", () => {
       state.ass = proj.ass || null;
       handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
