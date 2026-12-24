@@ -189,8 +189,18 @@ if (listen) {
         w.style.background = "rgba(255, 77, 79, .18)";
         w.style.color = "#ff6b6b";
         w.textContent = `⛔ Critical: ${msg.trim().slice(0, 90)}`;
-        btn.textContent = "Open Log";
-        btn.onclick = () => { if (invoke) invoke("open_folder", { path: state.audio || "." }); };
+        btn.textContent = "Fix Issue";
+        btn.onclick = async () => {
+          if (!invoke) return;
+          btn.textContent = "Fixing…";
+          const [cleared, heal] = await Promise.all([
+            invoke("clear_cache").catch((err) => String(err)),
+            invoke("run_auto_heal").catch((err) => ({ error: String(err) })),
+          ]);
+          $("#align-out").textContent += `\n[auto-heal] ${cleared}\n${JSON.stringify(heal, null, 2)}`;
+          btn.textContent = "Done — Retry";
+          btn.onclick = () => $("#btn-align").click();
+        };
       }
       if (/stem separation/i.test(msg)) setAlignProgress(10, "Separating vocal stems…");
       else if (/whisper|transcrib/i.test(msg)) setAlignProgress(45, "Transcribing vocals…");

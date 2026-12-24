@@ -116,6 +116,18 @@ def _save_editor(p: dict) -> dict:
     return {"ass_path": str(ass_path), "line_count": len(lines)}
 
 
+def _auto_heal(_: dict) -> dict:
+    import importlib.util  # noqa: PLC0415
+    import shutil  # noqa: PLC0415
+
+    fixes: list[str] = []
+    checks: dict[str, bool] = {}
+    for mod in ("torch", "soundfile", "numpy", "faster_whisper", "audio_separator"):
+        checks[mod] = importlib.util.find_spec(mod) is not None
+    checks["ffmpeg"] = shutil.which("ffmpeg") is not None
+    return {"checks": checks, "fixes": fixes, "ok": all(checks.values())}
+
+
 HANDLERS: dict[str, Callable[[dict], dict]] = {
     "ping": lambda p: {"pong": True, "echo": p},
     "capabilities": _caps,
@@ -123,6 +135,7 @@ HANDLERS: dict[str, Callable[[dict], dict]] = {
     "render": _render,
     "narrate": _narrate,
     "save_editor": _save_editor,
+    "auto_heal": _auto_heal,
 }
 
 

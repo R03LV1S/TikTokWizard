@@ -196,11 +196,18 @@ async fn save_editor(app: AppHandle, payload: Value) -> Result<Value, String> {
         .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn run_auto_heal(app: AppHandle) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "auto_heal", json!({})))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_info, content_id, load_settings, save_settings, clear_cache, open_folder, pick_files,
-            probe_capabilities, run_alignment, run_render, run_narration, save_editor
+            probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal
         ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");
