@@ -17,15 +17,34 @@
   <main id="view" class="views">
     <section data-view="projects" class="glass panel active">
       <h1>Projects</h1>
-      <p class="muted">Drop an audio file + lyrics to start a job.</p>
-      <div class="dropzone glass-inset" id="drop">Drop audio (.mp3/.wav/.flac) &amp; lyrics (.txt/.lrc) here</div>
+      <p class="muted">Drop or click to select an audio file + lyrics to start a job.</p>
+      <div class="dropzone glass-inset" id="drop" role="button" tabindex="0">Click or drop audio (.mp3/.wav/.flac) &amp; lyrics (.txt/.lrc) here</div>
+      <input type="file" id="file-input" multiple accept=".mp3,.wav,.flac,.m4a,.ogg,.aac,.opus,.txt,.lrc,.srt,.ass" style="display:none" />
       <div id="project-info" class="glass-inset mono" style="margin-top:16px;display:none"></div>
     </section>
     <section data-view="align" class="glass panel"><h1>Align</h1><p class="muted">Greenfield v5.10 dual-CTC consensus.</p></section>
     <section data-view="editor" class="glass panel"><h1>Sync Editor</h1><p class="muted">Word-level timing editor.</p></section>
     <section data-view="render" class="glass panel"><h1>Render</h1><p class="muted">FX presets · hardware encoder.</p></section>
     <section data-view="narrate" class="glass panel"><h1>Narration</h1><p class="muted">F5-TTS studio.</p></section>
-    <section data-view="system" class="glass panel"><h1>System</h1><pre id="sys" class="glass-inset mono"></pre></section>
+    <section data-view="system" class="glass panel">
+      <h1>Settings</h1>
+      <p class="muted">Runtime &amp; hardware preferences.</p>
+      <div style="display:grid;gap:12px;max-width:460px;margin-top:16px">
+        <label class="glass-inset" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px">
+          <span>Compute Mode</span>
+          <select id="opt-compute"><option value="auto">Auto (Best GPU)</option><option value="gpu">Force GPU</option><option value="cpu">Force CPU</option></select>
+        </label>
+        <label class="glass-inset" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px">
+          <span>Stem Separator</span>
+          <select id="opt-stem"><option value="bs_roformer">BS-Roformer (HQ)</option><option value="kim_vocal_2">Kim Vocal 2 (Fast)</option></select>
+        </label>
+        <label class="glass-inset" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px">
+          <span>Bidirectional CTC Pass</span>
+          <input type="checkbox" id="opt-bidir" checked />
+        </label>
+      </div>
+      <details style="margin-top:20px"><summary class="muted" style="cursor:pointer">System Diagnostics</summary><pre id="sys" class="glass-inset mono" style="margin-top:8px"></pre></details>
+    </section>
   </main>
 
   <nav class="dock glass" id="dock" aria-label="Main">

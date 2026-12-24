@@ -37,6 +37,13 @@ async function handleFiles(paths) {
 }
 
 const drop = $("#drop");
+const fileInput = $("#file-input");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+fileInput.addEventListener("change", () => {
+  const files = [...(fileInput.files || [])].map((f) => f.path || f.name);
+  if (files.length) handleFiles(files);
+});
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("hover"); }));
 drop.addEventListener("dragleave", (e) => { e.preventDefault(); drop.classList.remove("hover"); });
 drop.addEventListener("drop", (e) => {
