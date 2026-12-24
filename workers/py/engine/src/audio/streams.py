@@ -53,7 +53,9 @@ def decode_audio_stereo_and_mono(
     mistaken for `(channels, samples)`, and downmixes stereo via `0.5 * (L + R)`
     rather than `.reshape(-1)`.
     """
-    waveform, sr = torchaudio.load(path)
+    import soundfile as sf
+    data, sr = sf.read(str(path), dtype="float32", always_2d=True)
+    waveform = torch.from_numpy(data.T)
     if waveform.dim() == 1:
         waveform = waveform.unsqueeze(0)
     elif waveform.dim() > 2:

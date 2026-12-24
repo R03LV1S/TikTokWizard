@@ -39,7 +39,9 @@ def _to_numpy_1d(
         try:
             import torchaudio
 
-            wav, file_sr = torchaudio.load(stream)
+            import soundfile as sf
+            data, file_sr = sf.read(str(stream), dtype="float32", always_2d=True)
+            wav = torch.from_numpy(data.T)
             if wav.shape[0] > 1:
                 wav = wav.mean(dim=0, keepdim=True)
             if int(file_sr) != sr:
