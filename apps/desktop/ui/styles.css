@@ -90,6 +90,13 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
 .dock .sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--edge-dim); }
 .dock button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 
+.progress { position: relative; height: 6px; margin-top: 16px; border-radius: 999px; overflow: hidden;
+  background: var(--glass-inset, rgba(0,0,0,.25)); border: 1px solid var(--edge-dim); }
+.progress-bar { position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { left: -38%; } 100% { left: 100%; } }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Graceful degradation: WebKitGTK builds without backdrop-filter get an opaque tint */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

@@ -41,6 +41,7 @@ $("#btn-align").addEventListener("click", async () => {
   if (!invoke || !state.audio || !state.lyrics) return;
   show("align");
   $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)...";
+  $("#align-progress").style.display = "block";
   try {
     const res = await invoke("run_alignment", {
       payload: {
@@ -53,6 +54,8 @@ $("#btn-align").addEventListener("click", async () => {
     $("#editor-lines").textContent = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
   } catch (e) {
     $("#align-out").textContent = `Error: ${e}`;
+  } finally {
+    $("#align-progress").style.display = "none";
   }
 });
 

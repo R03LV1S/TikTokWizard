@@ -29,12 +29,18 @@ fn find_python() -> PathBuf {
 
 fn call_worker(method: &str, payload: Value) -> Result<Value, String> {
     let py = find_python();
-    let mut child = Command::new(&py)
-        .args(["-m", "tw_worker"])
+    let mut cmd = Command::new(&py);
+    cmd.args(["-m", "tw_worker"])
         .env("PYTHONPATH", "workers/py")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to spawn python ({}): {e}", py.display()))?;
 
