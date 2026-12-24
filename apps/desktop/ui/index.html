@@ -31,7 +31,10 @@
       <h1>Align</h1>
       <p class="muted">Greenfield v5.10 dual-CTC consensus + bidirectional pass.</p>
       <pre id="align-out" class="glass-inset mono" style="margin-top:16px;max-height:48vh;overflow:auto">No alignment run yet.</pre>
-      <div id="align-warn" style="display:none;margin-top:10px;padding:6px 12px;border-radius:10px;font-size:.82em"></div>
+      <div id="align-warn-wrap" style="display:none;margin-top:10px;gap:10px;align-items:center;justify-content:center">
+        <div id="align-warn" style="padding:6px 12px;border-radius:10px;font-size:.82em"></div>
+        <button id="btn-warn-action" class="glass" style="padding:6px 12px;font-size:.8em;cursor:pointer;color:var(--text)"></button>
+      </div>
       <div id="align-progress-wrap" style="display:none;margin-top:10px">
         <div id="align-pct" class="muted" style="font-size:.85em;margin-bottom:6px">0% · Starting…</div>
         <div id="align-progress" class="progress"><div id="align-bar" class="progress-bar" style="width:0%;animation:none;transition:width .35s ease"></div></div>

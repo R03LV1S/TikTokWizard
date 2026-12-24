@@ -176,17 +176,21 @@ if (listen) {
       out.textContent += `\n${msg}`;
       out.scrollTop = out.scrollHeight;
       if (/UserWarning|FutureWarning|DeprecationWarning/i.test(msg)) {
-        const w = $("#align-warn");
-        w.style.display = "block";
+        const wrap = $("#align-warn-wrap"), w = $("#align-warn"), btn = $("#btn-warn-action");
+        wrap.style.display = "flex";
         w.style.background = "rgba(245, 165, 36, .16)";
         w.style.color = "#f5a524";
         w.textContent = "⚠ Harmless library warning (safe to ignore)";
+        btn.textContent = "Dismiss";
+        btn.onclick = () => { wrap.style.display = "none"; };
       } else if (/Traceback|CRITICAL|Error:/i.test(msg)) {
-        const w = $("#align-warn");
-        w.style.display = "block";
+        const wrap = $("#align-warn-wrap"), w = $("#align-warn"), btn = $("#btn-warn-action");
+        wrap.style.display = "flex";
         w.style.background = "rgba(255, 77, 79, .18)";
         w.style.color = "#ff6b6b";
-        w.textContent = `⛔ Critical: ${msg.trim().slice(0, 100)}`;
+        w.textContent = `⛔ Critical: ${msg.trim().slice(0, 90)}`;
+        btn.textContent = "Open Log";
+        btn.onclick = () => { if (invoke) invoke("open_folder", { path: state.audio || "." }); };
       }
       if (/stem separation/i.test(msg)) setAlignProgress(10, "Separating vocal stems…");
       else if (/whisper|transcrib/i.test(msg)) setAlignProgress(45, "Transcribing vocals…");
