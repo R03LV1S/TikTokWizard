@@ -1,0 +1,4 @@
+{"ts":"2026-12-24T12:46:28-05:00","event":"bootstrap","version":"2.0.0-alpha.1","summary":"Clean-room V2 scaffold (Rust tw-core/tw-ipc, Tauri 2, Liquid Glass UI, Python tw_worker, Greenfield v5.10 engine)"}
+{"ts":"2026-12-24T13:47:41-05:00","event":"feature","commit":"8b794b3","summary":"Bidirectional (forward + backward) CTC pass for echo/discrepancy triangulation"}
+{"ts":"2026-12-24T14:52:21-05:00","event":"fix","commit":"4761dcd","summary":"Migrated deprecated torchaudio.load calls to soundfile"}
+{"ts":"2026-12-24T15:01:54-05:00","event":"feature","commit":"f72b98c","summary":"Cross-OS CI matrix, auto-update launchers, uv sync/prune, and auto_heal"}
