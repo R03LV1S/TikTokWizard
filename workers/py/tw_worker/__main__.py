@@ -7,8 +7,11 @@ import os
 import platform
 import sys
 import traceback
+import warnings
 from collections.abc import Callable
 from pathlib import Path
+
+warnings.filterwarnings("ignore", category=UserWarning, module="torchaudio")
 
 from . import PROTOCOL
 
