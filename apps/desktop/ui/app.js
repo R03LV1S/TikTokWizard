@@ -187,6 +187,12 @@ async function boot() {
     $("#opt-stem").value = settings.stem || "bs_roformer";
     $("#opt-bidir").checked = settings.bidir !== false;
     state.projects = Array.isArray(settings.projects) ? settings.projects : [];
+    if (!state.projects.length && settings.last_project?.audio && settings.last_project?.lyrics) {
+      const lp = settings.last_project;
+      const jid = await invoke("content_id", { dto: { audio_path: lp.audio, lyrics_path: lp.lyrics } });
+      state.projects = [{ job_id: jid, audio: lp.audio, lyrics: lp.lyrics, ass: lp.ass || null }];
+      saveAllSettings();
+    }
     renderSavedProjects();
 
     ["#opt-compute", "#opt-stem", "#opt-bidir"].forEach((id) => $(id).addEventListener("change", saveAllSettings));
