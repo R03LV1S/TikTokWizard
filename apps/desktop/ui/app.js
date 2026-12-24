@@ -89,12 +89,24 @@ $("#btn-align").addEventListener("click", async () => {
     state.ass = res.ass_path;
     saveAllSettings();
     $("#align-out").textContent = JSON.stringify({ engine: res.engine, version: res.engine_version, words: res.word_count, lines: res.lines.length, ass: res.ass_path }, null, 2);
-    $("#editor-lines").textContent = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
+    $("#editor-lines").value = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
   } catch (e) {
     $("#align-out").textContent = `Error: ${e}`;
   } finally {
     setTimeout(() => { $("#align-progress-wrap").style.display = "none"; }, 1200);
   }
+});
+
+$("#btn-save-editor").addEventListener("click", async () => {
+  if (!invoke || !state.ass) { $("#editor-status").textContent = "Run alignment first."; return; }
+  const lines = $("#editor-lines").value.split(/\r?\n/).map((row) => {
+    const m = row.match(/^\[(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)\]\s*(.*)$/);
+    return m ? { start_sec: Number(m[1]), end_sec: Number(m[2]), text: m[3] } : null;
+  }).filter(Boolean);
+  try {
+    const res = await invoke("save_editor", { payload: { ass_path: state.ass, lines } });
+    $("#editor-status").textContent = `Saved ${res.line_count} lines to ${res.ass_path}`;
+  } catch (e) { $("#editor-status").textContent = `Error: ${e}`; }
 });
 
 $("#btn-render").addEventListener("click", async () => {

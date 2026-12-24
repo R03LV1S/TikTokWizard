@@ -56,6 +56,7 @@ def _align(p: dict) -> dict:
         os.environ["TW_COMPUTE_MODE"] = p["compute"]
     if p.get("stem"):
         os.environ["TW_STEM_MODEL"] = str(p["stem"])
+    os.environ["TW_BIDIR_CTC"] = "1" if p.get("bidir", True) else "0"
 
     from src.align_v2.pipeline import V5AlignmentEngine  # noqa: PLC0415
 
@@ -104,12 +105,23 @@ def _narrate(p: dict) -> dict:
     return {"output_path": out_path}
 
 
+def _save_editor(p: dict) -> dict:
+    _ensure_engine_path()
+    ass_path = Path(p["ass_path"])
+    lines = p.get("lines") or []
+    from src.subtitles.ass_writer import write_ass  # noqa: PLC0415
+
+    write_ass(lines, str(ass_path))
+    return {"ass_path": str(ass_path), "line_count": len(lines)}
+
+
 HANDLERS: dict[str, Callable[[dict], dict]] = {
     "ping": lambda p: {"pong": True, "echo": p},
     "capabilities": _caps,
     "align": _align,
     "render": _render,
     "narrate": _narrate,
+    "save_editor": _save_editor,
 }
 
 

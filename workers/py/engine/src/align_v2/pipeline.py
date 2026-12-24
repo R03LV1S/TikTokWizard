@@ -27,7 +27,7 @@ from .schema import (
     SCHEMA_VERSION,
     validate_manifest,
 )
-from .ctc_engine import align_global_words
+from .ctc_engine import align_global_words, align_global_words_bidirectional
 from .consensus import ConsensusPolicy, merge_model_candidates
 
 
@@ -575,19 +575,38 @@ class V5AlignmentEngine:
                     active_mask[f0:f1] if f0 < len(active_mask) else active_mask[:0]
                 )
                 try:
-                    sub_posts = align_global_words(
-                        sub_em,
-                        sub_ids,
-                        blank_id=blank_id,
-                        star_id=star_id,
-                        sec_per_frame=spf,
-                        word_target=self.word_target,
-                        silence_frame_mask=sub_mask,
-                        active_vocal_mask=sub_act,
-                        leading_vocal_penalty=0.08,
-                        line_indices=sub_lines,
-                        intra_line_silence_penalty=0.12,
-                    )
+                    if os.environ.get("TW_BIDIR_CTC", "1") != "0":
+                        bidir_res = align_global_words_bidirectional(
+                            sub_em,
+                            sub_ids,
+                            blank_id=blank_id,
+                            star_id=star_id,
+                            sec_per_frame=spf,
+                            word_target=self.word_target,
+                            silence_frame_mask=sub_mask,
+                            active_vocal_mask=sub_act,
+                            leading_vocal_penalty=0.08,
+                            line_indices=sub_lines,
+                            intra_line_silence_penalty=0.12,
+                        )
+                        disc_cnt = sum(1 for r in bidir_res if r.discrepancy)
+                        if disc_cnt:
+                            log(f"[v5] island {isl_idx} bidirectional pass triangulated {disc_cnt} discrepancy(ies)")
+                        sub_posts = [r.posterior for r in bidir_res]
+                    else:
+                        sub_posts = align_global_words(
+                            sub_em,
+                            sub_ids,
+                            blank_id=blank_id,
+                            star_id=star_id,
+                            sec_per_frame=spf,
+                            word_target=self.word_target,
+                            silence_frame_mask=sub_mask,
+                            active_vocal_mask=sub_act,
+                            leading_vocal_penalty=0.08,
+                            line_indices=sub_lines,
+                            intra_line_silence_penalty=0.12,
+                        )
                 except Exception as ex:
                     log(f"[v5] island {isl_idx} CTC exception: {ex}")
                     continue
