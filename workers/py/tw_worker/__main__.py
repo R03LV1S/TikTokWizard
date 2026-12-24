@@ -143,10 +143,17 @@ def handle(line: str) -> dict:
 
 
 def main() -> int:
+    real_stdout = sys.stdout
     for line in sys.stdin:
         if line.strip():
-            sys.stdout.write(json.dumps(handle(line), separators=(",", ":")) + "\n")
-            sys.stdout.flush()
+            # Redirect stdout -> stderr during handler execution so library prints never corrupt NDJSON frames.
+            sys.stdout = sys.stderr
+            try:
+                resp = handle(line)
+            finally:
+                sys.stdout = real_stdout
+            real_stdout.write(json.dumps(resp, separators=(",", ":")) + "\n")
+            real_stdout.flush()
     return 0
 
 
