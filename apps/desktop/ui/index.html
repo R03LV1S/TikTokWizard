@@ -22,6 +22,10 @@
       <input type="file" id="file-input" multiple accept=".mp3,.wav,.flac,.m4a,.ogg,.aac,.opus,.txt,.lrc,.srt,.ass" style="display:none" />
       <div id="project-info" class="glass-inset mono" style="margin-top:16px;display:none"></div>
       <button id="btn-align" class="glass" style="margin-top:14px;padding:10px 20px;cursor:pointer;display:none;color:var(--text)">Run Alignment →</button>
+      <div id="saved-projects-wrap" style="margin-top:24px;display:none">
+        <div class="muted" style="font-size:.85em;margin-bottom:8px">Saved Projects</div>
+        <div id="saved-projects" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px"></div>
+      </div>
     </section>
     <section data-view="align" class="glass panel">
       <h1>Align</h1>

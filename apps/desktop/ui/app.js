@@ -3,9 +3,30 @@ const $ = (s, r = document) => r.querySelector(s);
 const invoke = window.__TAURI__?.core?.invoke;
 const listen = window.__TAURI__?.event?.listen;
 
-const state = { audio: null, lyrics: null };
+const state = { audio: null, lyrics: null, ass: null, jobId: null, projects: [] };
 const AUDIO_EXT = /\.(mp3|wav|flac|m4a|ogg|aac|opus)$/i;
 const LYRIC_EXT = /\.(txt|lrc|srt|ass)$/i;
+const baseName = (p) => (p ? p.split(/[\\/]/).pop() : "");
+
+function renderSavedProjects() {
+  const wrap = $("#saved-projects-wrap"), grid = $("#saved-projects");
+  if (!state.projects.length) { wrap.style.display = "none"; return; }
+  wrap.style.display = "block";
+  grid.innerHTML = "";
+  for (const proj of state.projects) {
+    const card = document.createElement("button");
+    card.className = "glass-inset";
+    card.style.cssText = "text-align:left;padding:12px 14px;cursor:pointer;color:var(--text);border:1px solid var(--edge-dim)";
+    card.innerHTML = `<div style="font-weight:600;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${baseName(proj.audio) || "Untitled"}</div>`
+      + `<div class="muted" style="font-size:.78em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${baseName(proj.lyrics)}</div>`
+      + `<div class="muted mono" style="font-size:.7em;padding:4px 0 0;opacity:.7">${proj.job_id.slice(0, 18)}…</div>`;
+    card.addEventListener("click", () => {
+      state.ass = proj.ass || null;
+      handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
+    });
+    grid.appendChild(card);
+  }
+}
 
 function show(target) {
   document.querySelectorAll("[data-view]").forEach((v) => v.classList.toggle("active", v.dataset.view === target));
@@ -29,7 +50,12 @@ async function handleFiles(paths, skipSave = false) {
   if (state.audio && state.lyrics && invoke) {
     try {
       jobId = await invoke("content_id", { dto: { audio_path: state.audio, lyrics_path: state.lyrics } });
-      if (!skipSave) saveAllSettings();
+      state.jobId = jobId;
+      if (!skipSave) {
+        state.projects = [{ job_id: jobId, audio: state.audio, lyrics: state.lyrics, ass: state.ass }, ...state.projects.filter((p) => p.job_id !== jobId)].slice(0, 12);
+        renderSavedProjects();
+        saveAllSettings();
+      }
     } catch (e) {
       jobId = `error: ${e}`;
     }
@@ -146,7 +172,7 @@ function saveAllSettings() {
       compute: $("#opt-compute").value,
       stem: $("#opt-stem").value,
       bidir: $("#opt-bidir").checked,
-      last_project: state.audio || state.lyrics ? { audio: state.audio, lyrics: state.lyrics, ass: state.ass || null } : null,
+      projects: state.projects,
     },
   });
 }
@@ -160,13 +186,8 @@ async function boot() {
     $("#opt-compute").value = settings.compute || "auto";
     $("#opt-stem").value = settings.stem || "bs_roformer";
     $("#opt-bidir").checked = settings.bidir !== false;
-
-    if (settings.last_project) {
-      const lp = settings.last_project;
-      if (lp.ass) state.ass = lp.ass;
-      const paths = [lp.audio, lp.lyrics].filter(Boolean);
-      if (paths.length) await handleFiles(paths, true);
-    }
+    state.projects = Array.isArray(settings.projects) ? settings.projects : [];
+    renderSavedProjects();
 
     ["#opt-compute", "#opt-stem", "#opt-bidir"].forEach((id) => $(id).addEventListener("change", saveAllSettings));
     $("#btn-clear-cache").addEventListener("click", async () => {
