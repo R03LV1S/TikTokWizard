@@ -103,6 +103,13 @@ drop.addEventListener("drop", (e) => {
 });
 
 if (listen) {
+  listen("worker://log", (e) => {
+    const out = $("#align-out");
+    if (out && $("#align-progress").style.display === "block") {
+      out.textContent += `\n${e.payload}`;
+      out.scrollTop = out.scrollHeight;
+    }
+  });
   listen("tauri://drag-enter", () => drop.classList.add("hover"));
   listen("tauri://drag-leave", () => drop.classList.remove("hover"));
   listen("tauri://drag-drop", (e) => {

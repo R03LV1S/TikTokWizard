@@ -1,9 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde_json::{json, Value};
-use std::io::{BufReader, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use tauri::{AppHandle, Emitter};
 use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
 
 fn config_path() -> PathBuf {
@@ -27,11 +28,12 @@ fn find_python() -> PathBuf {
     PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
 }
 
-fn call_worker(method: &str, payload: Value) -> Result<Value, String> {
+fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<Value, String> {
     let py = find_python();
     let mut cmd = Command::new(&py);
     cmd.args(["-m", "tw_worker"])
         .env("PYTHONPATH", "workers/py")
+        .env("PYTHONUNBUFFERED", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -46,6 +48,16 @@ fn call_worker(method: &str, payload: Value) -> Result<Value, String> {
 
     let mut stdin = child.stdin.take().ok_or("no stdin")?;
     let stdout = child.stdout.take().ok_or("no stdout")?;
+    let stderr = child.stderr.take().ok_or("no stderr")?;
+    let app_clone = app.cloned();
+    let log_thread = std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if let Some(ref h) = app_clone {
+                let _ = h.emit("worker://log", &line);
+            }
+        }
+    });
+
     let req = Envelope {
         protocol: PROTOCOL.into(),
         correlation_id: format!("ui-{method}"),
@@ -59,6 +71,7 @@ fn call_worker(method: &str, payload: Value) -> Result<Value, String> {
     let mut reader = BufReader::new(stdout);
     let resp = read_frame(&mut reader).map_err(|e| e.to_string())?;
     let _ = child.wait();
+    let _ = log_thread.join();
     if resp.kind == Kind::Error {
         return Err(resp.payload.to_string());
     }
@@ -110,29 +123,29 @@ async fn pick_files() -> Vec<String> {
 }
 
 #[tauri::command]
-async fn probe_capabilities() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(|| call_worker("capabilities", json!({})))
+async fn probe_capabilities(app: AppHandle) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "capabilities", json!({})))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn run_alignment(payload: Value) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || call_worker("align", payload))
+async fn run_alignment(app: AppHandle, payload: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "align", payload))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn run_render(payload: Value) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || call_worker("render", payload))
+async fn run_render(app: AppHandle, payload: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "render", payload))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn run_narration(payload: Value) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || call_worker("narrate", payload))
+async fn run_narration(app: AppHandle, payload: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "narrate", payload))
         .await
         .map_err(|e| e.to_string())?
 }
