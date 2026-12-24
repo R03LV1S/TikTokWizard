@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TikTok Wizard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="glass topbar">
+    <div class="brand"><span class="logo">✦</span> TikTok Wizard <em id="ver">v2</em></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="backend">probing backend…</span></div>
+  </header>
+
+  <main id="view" class="views">
+    <section data-view="projects" class="glass panel active">
+      <h1>Projects</h1>
+      <p class="muted">Drop an audio file + lyrics to start a job.</p>
+      <div class="dropzone glass-inset" id="drop">Drop audio / lyrics here</div>
+    </section>
+    <section data-view="align" class="glass panel"><h1>Align</h1><p class="muted">Greenfield v5.10 dual-CTC consensus.</p></section>
+    <section data-view="editor" class="glass panel"><h1>Sync Editor</h1><p class="muted">Word-level timing editor.</p></section>
+    <section data-view="render" class="glass panel"><h1>Render</h1><p class="muted">FX presets · hardware encoder.</p></section>
+    <section data-view="narrate" class="glass panel"><h1>Narration</h1><p class="muted">F5-TTS studio.</p></section>
+    <section data-view="system" class="glass panel"><h1>System</h1><pre id="sys" class="glass-inset mono"></pre></section>
+  </main>
+
+  <nav class="dock glass" id="dock" aria-label="Main">
+    <button data-target="projects" class="active" title="Projects">📁<span>Projects</span></button>
+    <button data-target="align" title="Align">🎯<span>Align</span></button>
+    <button data-target="editor" title="Sync Editor">✏️<span>Editor</span></button>
+    <button data-target="render" title="Render">🎬<span>Render</span></button>
+    <button data-target="narrate" title="Narration">🎙️<span>Narrate</span></button>
+    <i class="sep"></i>
+    <button data-target="system" title="System">⚙️<span>System</span></button>
+  </nav>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

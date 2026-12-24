@@ -1,0 +1,97 @@
+/* Liquid Glass — docked theme. Tokens are the SSOT; components only read vars. */
+:root {
+  --bg: #07070d;
+  --text: #f4f5fb;
+  --muted: rgba(244, 245, 251, .62);
+  --accent: #ff2d6f;
+  --accent-2: #25f4ee;
+  --glass: rgba(255, 255, 255, .08);
+  --glass-strong: rgba(255, 255, 255, .14);
+  --edge: rgba(255, 255, 255, .22);
+  --edge-dim: rgba(255, 255, 255, .06);
+  --blur: 28px;
+  --sat: 180%;
+  --radius: 22px;
+  --ease: cubic-bezier(.2, .9, .25, 1.15);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Inter, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #e9ecf5; --text: #12131a; --muted: rgba(18,19,26,.6);
+          --glass: rgba(255,255,255,.45); --glass-strong: rgba(255,255,255,.7);
+          --edge: rgba(255,255,255,.9); --edge-dim: rgba(0,0,0,.06); }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+
+/* Ambient aurora behind the glass */
+.aurora { position: fixed; inset: 0; z-index: -1; filter: blur(80px) saturate(140%); }
+.aurora span { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; opacity: .55;
+  animation: drift 24s ease-in-out infinite alternate; }
+.aurora span:nth-child(1) { background: var(--accent); top: -12%; left: -8%; }
+.aurora span:nth-child(2) { background: var(--accent-2); bottom: -18%; right: -10%; animation-delay: -8s; }
+.aurora span:nth-child(3) { background: #7b5cff; top: 30%; left: 40%; width: 30vmax; height: 30vmax; animation-delay: -16s; }
+@keyframes drift { to { transform: translate(6vmax, -4vmax) scale(1.15); } }
+
+/* Glass primitive: blur + saturation + specular rim + inner refraction highlight */
+.glass {
+  position: relative;
+  background: linear-gradient(135deg, var(--glass-strong), var(--glass) 40%, var(--glass));
+  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  border: 1px solid var(--edge-dim);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge-dim),
+              0 10px 40px rgba(0,0,0,.35);
+}
+.glass::before { /* specular sheen */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 60% at 20% -10%, rgba(255,255,255,.28), transparent 55%);
+  mix-blend-mode: overlay;
+}
+.glass-inset { background: rgba(0,0,0,.18); border: 1px solid var(--edge-dim); border-radius: calc(var(--radius) - 8px);
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.3); }
+
+/* Top bar */
+.topbar { position: fixed; top: 12px; left: 12px; right: 12px; height: 52px; display: flex;
+  align-items: center; justify-content: space-between; padding: 0 18px; z-index: 5; }
+.brand { font-weight: 700; letter-spacing: .02em; }
+.brand em { font-style: normal; font-weight: 500; color: var(--muted); margin-left: 6px; font-size: .85em; }
+.logo { background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; color: transparent; }
+.status { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .9em; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #f5a524; box-shadow: 0 0 10px currentColor; }
+.dot.ok { background: #31d07c; } .dot.err { background: #ff4d4f; }
+
+/* Views */
+.views { position: fixed; top: 76px; left: 12px; right: 12px; bottom: 112px; }
+.panel { position: absolute; inset: 0; padding: 28px 32px; overflow: auto; opacity: 0;
+  transform: translateY(14px) scale(.985); pointer-events: none; transition: opacity .35s, transform .45s var(--ease); }
+.panel.active { opacity: 1; transform: none; pointer-events: auto; }
+h1 { margin: 0 0 6px; font-size: 1.6rem; }
+.muted { color: var(--muted); }
+.mono { font: 12.5px/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; padding: 14px; white-space: pre-wrap; }
+.dropzone { margin-top: 24px; height: 220px; display: grid; place-items: center; color: var(--muted);
+  border-style: dashed; transition: border-color .2s, background .2s; }
+.dropzone.hover { border-color: var(--accent-2); background: rgba(37,244,238,.08); }
+
+/* Dock */
+.dock { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end;
+  gap: 6px; padding: 8px 10px; border-radius: 28px; z-index: 6; }
+.dock button { all: unset; cursor: pointer; position: relative; width: 52px; height: 52px; display: grid; place-items: center;
+  font-size: 24px; border-radius: 16px; transition: transform .25s var(--ease), background .2s; transform-origin: bottom; }
+.dock button:hover { transform: scale(1.28) translateY(-6px); background: var(--glass-strong); }
+.dock button:hover + button, .dock button:has(+ button:hover) { transform: scale(1.12) translateY(-2px); }
+.dock button.active::after { content: ""; position: absolute; bottom: -3px; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--text); box-shadow: 0 0 8px var(--accent-2); }
+.dock button span { position: absolute; bottom: 64px; padding: 4px 10px; border-radius: 10px; font-size: 12px;
+  background: var(--glass-strong); backdrop-filter: blur(12px); opacity: 0; transform: translateY(4px);
+  transition: .2s; white-space: nowrap; pointer-events: none; }
+.dock button:hover span { opacity: 1; transform: none; }
+.dock .sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--edge-dim); }
+.dock button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Graceful degradation: WebKitGTK builds without backdrop-filter get an opaque tint */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(28, 28, 40, .92); }
+}

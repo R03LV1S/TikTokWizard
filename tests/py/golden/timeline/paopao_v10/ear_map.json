@@ -1,0 +1,38 @@
+{
+  "schema": "tw.ear_map.v1",
+  "song": {
+    "project": "PaoPao - Grax",
+    "audio_file": "PaoPao - Grax (Trance Remix).mp3",
+    "audio_size_bytes": 10084134
+  },
+  "source": "maintainer ear-tests of renders v8/v9/v10 (2026-12-23); stem-probe provenance per entry lives in timing_corrections.json; verdict on v10: '99% accurate'",
+  "retimed_verified": [
+    {"line_index": 55, "match_text": "(Gracias, gracias)", "start_sec": 222.04, "end_sec": 225.70, "tol_sec": 0.06, "ear": "3:42-3:45.7 chorus ad-lib #1 (was Pass-C void seat 2:56.51)"},
+    {"line_index": 56, "match_text": "A mi pai por enseñarme de sustancias", "start_sec": 225.76, "end_sec": 229.46, "tol_sec": 0.06, "ear": "3:45-3:49 (was void 3:12.66, structural-mismatch flagged)"},
+    {"line_index": 57, "match_text": "(Gracias, gracias)", "start_sec": 229.48, "end_sec": 233.14, "tol_sec": 0.06, "ear": "3:49-3:52 (was P4 echo-snapped to 3:18.76)"},
+    {"line_index": 58, "match_text": "A mi mai que en paz descanse, gracias", "start_sec": 233.16, "end_sec": 236.50, "tol_sec": 0.06, "ear": "3:53-3:56 (was one slot early at 3:49.68)"},
+    {"line_index": 59, "match_text": "(Gracias, gracias)", "start_sec": 268.00, "end_sec": 271.35, "tol_sec": 0.06, "ear": "4:28-4:32 (was suppressed void seat 4:16.71)"},
+    {"line_index": 60, "match_text": "A mi pai por enseñarme de sustancias", "start_sec": 272.00, "end_sec": 275.43, "tol_sec": 0.06, "ear": "4:32-4:35 (was occupying the gracias slot at 4:28.34)"},
+    {"line_index": 66, "match_text": "Solo tengo que dar gracias", "start_sec": 292.71, "end_sec": 297.00, "tol_sec": 0.06, "ear": "4:52-4:57 incl. 'dar' ad-lib tail (was ending 295.88)"},
+    {"line_index": 67, "match_text": "(Gracias, gracias)", "start_sec": 298.00, "end_sec": 301.06, "tol_sec": 0.06, "ear": "4:58-5:01 (P2 ASR echo-anchor had it 0.92s early)"},
+    {"line_index": 71, "match_text": "Me paro frente al espejo", "start_sec": 311.23, "end_sec": 313.82, "tol_sec": 0.06, "ear": "ends ~5:13; espejo echo tail (back 2.44x) excluded (was stretched to 5:16.5)"},
+    {"line_index": 89, "match_text": "(Gracias, gracias)", "start_sec": 386.00, "end_sec": 390.00, "tol_sec": 0.06, "ear": "6:26-6:30 MISSING in v9 (was suppressed 0.76s flash at 389.28; window backing 2.88x)"},
+    {"line_index": 90, "match_text": "A mi pai", "start_sec": 400.00, "end_sec": 403.46, "tol_sec": 0.06, "ear": "6:40-6:42 (was 6:30.04 on dead lead 0.27x)"},
+    {"line_index": 92, "match_text": "A mi mai", "start_sec": 407.00, "end_sec": 410.80, "tol_sec": 0.06, "ear": "6:47-6:50"},
+    {"line_index": 94, "match_text": "Gracias (gracias, gracias, gracias...)", "start_sec": 429.00, "end_sec": 433.02, "tol_sec": 0.06, "ear": "7:09-7:13 NOT 7:21; stem-weak tail (lead 0.65x/back 1.01x) - ear is the content authority"}
+  ],
+  "confirmed_correct": [
+    {"line_index": 61, "match_text": "(Gracias, gracias)", "ear_start_sec": 276.0, "ear_end_sec": 279.0, "tol_sec": 1.0, "ear": "4:36-4:39"},
+    {"line_index": 74, "match_text": "A pesar de todos los traumas", "ear_start_sec": 323.0, "ear_end_sec": null, "tol_sec": 1.0, "ear": "starts 5:23"},
+    {"line_index": 85, "match_text": "(Gracias)", "ear_start_sec": 363.0, "ear_end_sec": 365.0, "tol_sec": 1.0, "ear": "6:03-6:05"},
+    {"line_index": 87, "match_text": "Por hacer el resto", "ear_start_sec": 368.0, "ear_end_sec": null, "tol_sec": 1.0, "ear": "starts 6:08"}
+  ],
+  "voids": [
+    {"start_sec": 176.5, "end_sec": 222.0, "label": "after 'Después dicen' until the 3:42 chorus", "ear": "'no words sung until 3:42' (v8 ear-test, categorical; stem probe: no sung-level lead 176.5-222)"}
+  ],
+  "invariants": {
+    "total_words": 425,
+    "total_lines": 95,
+    "render_false_lines": []
+  }
+}

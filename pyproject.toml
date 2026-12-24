@@ -1,0 +1,16 @@
+[project]
+name = "tiktokwizard-workers"
+version = "2.0.0a1"
+requires-python = ">=3.11,<3.12"
+description = "TikTokWizard V2 Python worker mesh (alignment / stems / render / narration)"
+
+[tool.pytest.ini_options]
+testpaths = ["tests/py"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["workers/py/engine/src"]  # V1 engine linted under its own legacy gate until P4
+
+[tool.ruff.lint]
+select = ["E9", "F", "B"]

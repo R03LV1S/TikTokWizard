@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/ipc_envelope/1",
+  "title": "TikTokWizard IPC Envelope (NDJSON, one frame per line)",
+  "type": "object",
+  "required": ["protocol", "correlation_id", "kind", "method"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": { "const": "tw.ipc/1" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "kind": { "enum": ["request", "response", "event", "error"] },
+    "method": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" },
+    "payload": {}
+  }
+}

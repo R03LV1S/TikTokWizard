@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "dispatch_order": ["cuda", "rocm", "directml", "mps", "cpu"],
+  "backends": {
+    "cuda":     { "os": ["windows", "linux"], "torch": "cu12x", "stems": "bs_roformer", "encoder": "h264_nvenc", "fallback": "cpu" },
+    "rocm":     { "os": ["linux"], "torch": "rocm6x", "stems": "bs_roformer", "encoder": "h264_amf|h264_vaapi", "fallback": "cpu" },
+    "directml": { "os": ["windows"], "torch": "cpu+onnxruntime-directml", "stems": "kim_vocal_2_onnx", "encoder": "h264_qsv", "fallback": "cpu" },
+    "mps":      { "os": ["macos"], "torch": "default", "stems": "bs_roformer", "encoder": "h264_videotoolbox", "fallback": "cpu" },
+    "cpu":      { "os": ["windows", "linux", "macos"], "torch": "cpu", "stems": "bs_roformer", "encoder": "libx264", "fallback": null }
+  },
+  "policy": "Every downgrade emits a visible warning (fail-loud); no silent substitution."
+}

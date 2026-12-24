@@ -1,0 +1,27 @@
+spec_id: tiktok_wizard.v2.master_plan
+schema_version: 1.0.0
+status_legend: [done, in_progress, pending]
+ui_theme: liquid_glass_docked   # tokens in apps/desktop/ui/styles.css :root
+phases:
+  P0: {name: Baseline freeze, read-only audit, RFC governance, status: in_progress, batches: {
+    B0.1: {name: Read-only pass + clean-room bootstrap, status: done, steps: [
+      "S0.1.1 inventory V1 + toolchain (cargo 1.99.1, node 24.15, uv 0.12.1, ffmpeg, gh)",
+      "S0.1.2 clean-room folder Desktop/TikTokWizard-V2; V1 untouched (no relocation needed)",
+      "S0.1.3 docs/ASSUMPTION_LEDGER.md + docs/v1_import_provenance.json (sha256 per file)"]},
+    B0.2: {name: RFC-0001..0004 + EGM falsification pass, status: pending}}}
+  P1: {name: Schemas, identifiers, protocols, capability matrix, status: in_progress, batches: {
+    B1.1: {name: DTO schemas + canonical ids, status: in_progress, done: [schemas/job.schema.json, crates/tw-core/src/ids.rs], pending: [manifest/stem/alignment-IR/render schemas, V1->V2 migration rules]},
+    B1.2: {name: Framing + dispatch matrix, status: in_progress, done: [schemas/ipc_envelope.schema.json, crates/tw-ipc, schemas/backend_capability_matrix.json], pending: [schema-drift lint script]}}}
+  P2: {name: Hermetic scaffold, lockfiles, pystacks, lint gates, status: in_progress, batches: {
+    B2.1: {name: Cascading-root scaffold, status: done},
+    B2.2: {name: uv lock per backend + Cargo.lock + CI lint gates, status: pending}}}
+  P3: {name: Rust core, state machine, SQLite, worker mesh, status: in_progress, batches: {
+    B3.1: {name: Facade + state machine + SQLite, status: in_progress, done: [crates/tw-core/src/job.rs], pending: [SQLite WAL store, atomic swap, retention service]},
+    B3.2: {name: Mesh supervisor, backpressure, timeouts, retries, circuit breaker, observability, status: pending}}}
+  P4: {name: Python worker adapters + V1 migration, status: in_progress, batches: {
+    B4.1: {name: Worker binding + engine adapters, status: in_progress, done: [workers/py/tw_worker (ping, capabilities), tests/py/test_v2_worker_contract.py], pending: [align/stems/render/narrate adapters, purge DO NOT TOUCH path refs (ledger A2)]},
+    B4.2: {name: ASS/LRC writer consolidation + migration tool, status: pending}}}
+  P5: {name: Tauri shell + frontend, status: in_progress, batches: {
+    B5.1: {name: Command facade + least-privilege capabilities, status: in_progress, done: [app_info, content_id commands, capabilities/default.json], pending: [icons, worker spawn command]},
+    B5.2: {name: Liquid Glass docked UI, status: in_progress, done: [dock, topbar, 6 views, aurora, reduced-motion + no-backdrop fallback], pending: [TypeScript migration, editor/render/narration panels]}}}
+  P6: {name: Harness, packaging, release, status: pending}

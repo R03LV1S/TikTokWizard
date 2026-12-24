@@ -1,0 +1,18 @@
+/target/
+**/node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+apps/desktop/src-tauri/gen/
+# runtime state / user data / weights never tracked
+data/
+models/
+profiles/
+projects/
+*.ckpt
+*.onnx
+*.pth
+config.local.json
+.env

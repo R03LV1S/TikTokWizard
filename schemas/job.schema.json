@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/job/1",
+  "title": "TikTokWizard Job DTO",
+  "type": "object",
+  "required": ["schema_version", "job_id", "state", "project", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "job_id": { "type": "string", "pattern": "^tw1:[0-9a-f]{64}$" },
+    "state": { "enum": ["queued", "preparing", "separating", "aligning", "rendering", "verifying", "done", "failed", "cancelled"] },
+    "project": {
+      "type": "object",
+      "required": ["audio_path", "lyrics_path"],
+      "properties": {
+        "audio_path": { "type": "string" },
+        "lyrics_path": { "type": "string" },
+        "audio_sha256": { "type": ["string", "null"] }
+      }
+    },
+    "backend": { "enum": ["cpu", "cuda", "rocm", "directml", "mps"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "error": { "type": ["string", "null"] }
+  }
+}

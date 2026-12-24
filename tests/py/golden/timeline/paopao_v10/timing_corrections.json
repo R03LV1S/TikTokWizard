@@ -1,0 +1,169 @@
+{
+  "schema": "tw.maintainer_timing.v1",
+  "song": {
+    "audio_file": "PaoPao - Grax (Trance Remix).mp3",
+    "audio_size_bytes": 10084134
+  },
+  "source": "maintainer ear-tests of r5_paopao_v8 + r5_paopao_v9 renders (2026-12-23) + lead/backing stem RMS probes",
+  "entries": [
+    {
+      "line_index": 55,
+      "match_text": "(Gracias, gracias)",
+      "start_sec": 222.04,
+      "end_sec": 225.7,
+      "note": "chorus ad-lib #1 @3:42-3:45 (ear map); was Pass-C seat 2:56.51 (reverb off 'dicen', lead 0.61x)",
+      "probe": {
+        "lead_rms_ratio": 0.85,
+        "back_rms_ratio": 2.73,
+        "window": "222.0-225.7"
+      }
+    },
+    {
+      "line_index": 56,
+      "match_text": "A mi pai por enseñarme de sustancias",
+      "start_sec": 225.76,
+      "end_sec": 229.46,
+      "note": "GT 3:45-3:49 'A mi pai...' sung-level lead; was void 3:12.66 (structural mismatch, suppressed)",
+      "probe": {
+        "lead_rms_ratio": 1.99,
+        "back_rms_ratio": 1.13,
+        "window": "225.0-229.5"
+      }
+    },
+    {
+      "line_index": 57,
+      "match_text": "(Gracias, gracias)",
+      "start_sec": 229.48,
+      "end_sec": 233.14,
+      "note": "GT 3:49-3:52 '(Gracias, gracias)' backing ad-lib; slot ownership fixed by line 55 taking 3:42",
+      "probe": {
+        "lead_rms_ratio": 1.01,
+        "back_rms_ratio": 2.64,
+        "window": "229.0-232.5"
+      }
+    },
+    {
+      "line_index": 58,
+      "match_text": "A mi mai que en paz descanse, gracias",
+      "start_sec": 233.16,
+      "end_sec": 236.5,
+      "note": "GT 3:53-3:56 'A mi mai...' sung-level lead; was 3:49.68 (one slot early)",
+      "probe": {
+        "lead_rms_ratio": 2.11,
+        "back_rms_ratio": 1.31,
+        "window": "232.5-236.5"
+      }
+    },
+    {
+      "line_index": 59,
+      "match_text": "(Gracias, gracias)",
+      "start_sec": 268.0,
+      "end_sec": 271.35,
+      "note": "GT 4:28-4:32 '(Gracias, gracias)'; was suppressed at 4:16.71 (lead 1.09x void)",
+      "probe": {
+        "lead_rms_ratio": 0.73,
+        "back_rms_ratio": 2.9,
+        "window": "268.0-272.5"
+      }
+    },
+    {
+      "line_index": 60,
+      "match_text": "A mi pai por enseñarme de sustancias",
+      "start_sec": 272.0,
+      "end_sec": 275.43,
+      "note": "GT 4:32-4:35 'A mi pai...'; was 4:28.34 (occupied the gracias slot)",
+      "probe": {
+        "lead_rms_ratio": 1.69,
+        "back_rms_ratio": 0.86,
+        "window": "272.0-276.0"
+      }
+    },
+    {
+      "line_index": 66,
+      "match_text": "Solo tengo que dar gracias",
+      "start_sec": 292.71,
+      "end_sec": 297.0,
+      "note": "GT 4:52-4:57 incl. 'dar' ad-lib tail (lead 2.04x through ~297); was ending 295.88",
+      "probe": {
+        "lead_rms_ratio": 1.93,
+        "tail_lead_rms_ratio": 2.04,
+        "window": "292.0-297.5"
+      }
+    },
+    {
+      "line_index": 67,
+      "match_text": "(Gracias, gracias)",
+      "start_sec": 298.0,
+      "end_sec": 301.06,
+      "note": "GT 4:58-5:01 '(Gracias, gracias)'; P2 ASR anchor had it 0.92s early (echo onset)",
+      "probe": {
+        "lead_rms_ratio": 1.25,
+        "back_rms_ratio": 3.14,
+        "window": "297.5-301.5"
+      }
+    },
+    {
+      "line_index": 71,
+      "match_text": "Me paro frente al espejo",
+      "start_sec": 311.23,
+      "end_sec": 313.82,
+      "note": "GT 'Me paro...' ends ~5:13; caption stretched over the espejo echo tail (back 2.44x) to 5:16.5; Nov end-evidence 313.82",
+      "probe": {
+        "lead_rms_ratio": 1.86,
+        "window": "311.0-314.0"
+      }
+    },
+    {
+      "line_index": 90,
+      "match_text": "A mi pai",
+      "start_sec": 400.0,
+      "end_sec": 403.46,
+      "note": "GT 6:40-6:42 'A mi pai' lead 1.81x; was 6:30.04 on dead lead (0.27x)",
+      "probe": {
+        "lead_rms_ratio": 1.81,
+        "back_rms_ratio": 2.98,
+        "window": "398.0-403.0"
+      }
+    },
+    {
+      "line_index": 92,
+      "match_text": "A mi mai",
+      "start_sec": 407.0,
+      "end_sec": 410.8,
+      "note": "GT 6:47-6:50 'A mi mai' lead 2.66x; was 6:46.48-6:51.32",
+      "probe": {
+        "lead_rms_ratio": 2.66,
+        "back_rms_ratio": 3.4,
+        "window": "406.0-411.5"
+      }
+    },
+    {
+      "line_index": 94,
+      "match_text": "Gracias (gracias, gracias, gracias...)",
+      "start_sec": 429.0,
+      "end_sec": 433.02,
+      "note": "GT 7:09-7:13 NOT 7:21; stem-weak tail (lead 0.65x/back 1.01x at 430-433) — maintainer ear is the content authority",
+      "probe": {
+        "lead_rms_ratio": 0.65,
+        "back_rms_ratio": 1.01,
+        "full_rms_ratio": 0.52,
+        "window": "430.0-433.0"
+      }
+    },
+    {
+      "line_index": 89,
+      "match_text": "(Gracias, gracias)",
+      "start_sec": 386.0,
+      "end_sec": 390.0,
+      "note": "v9 ear-test: MISSING '(Gracias, gracias)' at 6:26-6:30; was a suppressed 0.76s flash at 389.28 (F3, lead 0.97x); window backing 2.88x (peak 3.17x @387-389) — onset 386 per ear",
+      "probe": {
+        "lead_rms_ratio": 0.91,
+        "back_rms_ratio": 2.88,
+        "full_rms_ratio": 1.11,
+        "peak_back_rms_ratio": 3.17,
+        "peak_window": "387.0-389.0",
+        "window": "386.0-390.0"
+      }
+    }
+  ]
+}

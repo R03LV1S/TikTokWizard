@@ -1,0 +1,737 @@
+[
+  {
+    "path": "LICENSE",
+    "sha256": "96C1807A2BD7DF8B1A2B64A32677AA994F837EC1193AD36CDD37CAB95D65C4B5",
+    "bytes": 5552
+  },
+  {
+    "path": "tests\\py\\conftest.py",
+    "sha256": "4B3664B246EE4CB328CA2DCAED0A06C38F7A0E494533143713970B16913EAD03",
+    "bytes": 903
+  },
+  {
+    "path": "tests\\py\\test_alignment_invariants.py",
+    "sha256": "A2C7E412C25CD8A430CBCEA79F72D8C6FE8B3F1BFC52013E18D06F0335DD1EAD",
+    "bytes": 54442
+  },
+  {
+    "path": "tests\\py\\test_ass_golden.py",
+    "sha256": "415D53E2F5228D5D3295DC3C574ECCB9234E1B62A40B1F60F4DD42C628E37CAE",
+    "bytes": 4829
+  },
+  {
+    "path": "tests\\py\\test_ass_shim_imports.py",
+    "sha256": "9F9B13AC6CD5B73C52FF761BE7A74CCE05AA69512D4CDDC1C072309B40EBE48E",
+    "bytes": 4046
+  },
+  {
+    "path": "tests\\py\\test_audit_remediation.py",
+    "sha256": "56314EA627963D4C80EEEC4B4FC3934F403F006E0A5ED8937E2799D6E6095318",
+    "bytes": 19089
+  },
+  {
+    "path": "tests\\py\\test_correct.py",
+    "sha256": "5B54EF8F045EDF01D52A28F23796A3CEE256B036DE2BE0E9F136E6389C46A617",
+    "bytes": 10105
+  },
+  {
+    "path": "tests\\py\\test_echo_model.py",
+    "sha256": "B5C5BAFAAB4830A35FF0662731902C8FC2AD8685055C68C1A02F5E367994C7B5",
+    "bytes": 3756
+  },
+  {
+    "path": "tests\\py\\test_engine_quarantine.py",
+    "sha256": "881CCF5D4054CC8A2AE59CF591C2DE97FE411258E2B3D6A99BF0E80A83921951",
+    "bytes": 1556
+  },
+  {
+    "path": "tests\\py\\test_engine_resolution.py",
+    "sha256": "0178C091C218EB2E124F9906E4DCE091F3298CF1C4E5ADCECDCBCE17A0EB18AC",
+    "bytes": 2863
+  },
+  {
+    "path": "tests\\py\\test_golden_timeline.py",
+    "sha256": "4ECAE16483424FC9CDE2D0E07E1D5AB03A85A5FDBCC6272C54F1C0C012768C2D",
+    "bytes": 6573
+  },
+  {
+    "path": "tests\\py\\test_manifest_writer.py",
+    "sha256": "B4810854120773D78F9CE923DFDC43B1EA6EE4764D439C82C084178DC9D8C37C",
+    "bytes": 3252
+  },
+  {
+    "path": "tests\\py\\test_narration_smoke.py",
+    "sha256": "05E03E0FB02393F5FB0307F8F7ACED08724B9CCF5C20C5EE112DA27D850F8E82",
+    "bytes": 2890
+  },
+  {
+    "path": "tests\\py\\test_occurrence.py",
+    "sha256": "3F4C4C59F6965392FDC520FE7E35EF55ED3B17487F8F0BAC2531055898EA5BF3",
+    "bytes": 14842
+  },
+  {
+    "path": "tests\\py\\test_particles_cache.py",
+    "sha256": "413A549E3F03F58C24E569EB217032641EE7F07A1D66747C47DF9B4C2926B722",
+    "bytes": 1786
+  },
+  {
+    "path": "tests\\py\\test_pipeline_invariants.py",
+    "sha256": "6AFA1F2E1F6BA591E3AC07323CE9EDC4E3F2A8290AC8FD820E6B721071F1AF01",
+    "bytes": 5833
+  },
+  {
+    "path": "tests\\py\\test_placement_p1.py",
+    "sha256": "D1E8D6E0E40FA83A67B42D63B0838F0399D0245A84099522C12D7FAEBF487D88",
+    "bytes": 6861
+  },
+  {
+    "path": "tests\\py\\test_placement_p2.py",
+    "sha256": "0E63459AFCB6CBB0E3679352412DB84F0D28BE028BD6E0941F8562D84CE6A482",
+    "bytes": 15076
+  },
+  {
+    "path": "tests\\py\\test_placement_p4.py",
+    "sha256": "4BEED979F953FCBF6F43770F297BE79CEA771F0CF17E1230A351DFBCDFBE3AB4",
+    "bytes": 10198
+  },
+  {
+    "path": "tests\\py\\test_qa_layer.py",
+    "sha256": "EA6E539423BC38042BEA138A06BF7CB3FB25598E8D0763F0D82B71D38EFF71D3",
+    "bytes": 15554
+  },
+  {
+    "path": "tests\\py\\test_r11_tower_removal.py",
+    "sha256": "26C37FAE09800F503191BED629752B6E09B2C5EF79A632F5A8F87B4E0F1FA10D",
+    "bytes": 4488
+  },
+  {
+    "path": "tests\\py\\test_r19_void_gates.py",
+    "sha256": "5A5F7E3FEC81D88D9C32898044C3CD641DD3E8136613F353517BF1BD7AA8DA03",
+    "bytes": 15197
+  },
+  {
+    "path": "tests\\py\\test_retime.py",
+    "sha256": "C58AD3408BDF32EF3C90C689DFD18B6D08970A94689061EE60E52442E16ED441",
+    "bytes": 7680
+  },
+  {
+    "path": "tests\\py\\test_stage_ir.py",
+    "sha256": "4FE23BE1686DB027ED052C5BA80D2A4EC32E07FD073A8FED466804007DD13CE5",
+    "bytes": 5367
+  },
+  {
+    "path": "tests\\py\\test_structure.py",
+    "sha256": "4822810AAAFB38254AF6987D63C2FB16F121CFC7ACC104C47B288569EC825400",
+    "bytes": 2942
+  },
+  {
+    "path": "tests\\py\\test_vocal_exporter.py",
+    "sha256": "C4866F63645F73F80C7D9C2E390DF134C5B7E2DA0F7EDFE8A733156D7A90426A",
+    "bytes": 1439
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_a_flat_basic.ass",
+    "sha256": "C9820FD0A1FEF1D1B5C89DB8FF922453713F3F2F8348C2BD3AAC236B13B53D08",
+    "bytes": 833
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_b_flat_mixed_index.ass",
+    "sha256": "FB0139083FD8A22EC44CC67B6506E085A4539FD78D9D8CAEBC1DF78D1512A040",
+    "bytes": 820
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_c_linedicts_words.ass",
+    "sha256": "810BCDCB20247C0673B6CBAED42B27F5298E24B5A74D0EA2B7386E39ACABF453",
+    "bytes": 867
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_d_linedicts_text.ass",
+    "sha256": "43216ABBAF57C6351E9BC6070C0B05D3A763998756092D696DA669AC3DD33250",
+    "bytes": 834
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_e_empty_words.ass",
+    "sha256": "52896EB504F15EAD3470B71C243B03CE1114C96CD38EF395B253D45F742E1BB4",
+    "bytes": 758
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_f_mixed_index_text.ass",
+    "sha256": "DE667DB9E46D301F0B0B913C314E1997FF8BC96F082DCFE36D7D3BEF94298E9E",
+    "bytes": 826
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_g_ms_keys.ass",
+    "sha256": "764EE520E83A8D762F74F6C528F2B5CFD8938C793AABB55C3C13E36EA9CE1E47",
+    "bytes": 775
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_h_sec_wins_and_default_end.ass",
+    "sha256": "BE502AB1F5A6C9A285AF00EA1BC2883ACE3FFD73039776E2D946AB29C392C797",
+    "bytes": 774
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_i_casing_title.ass",
+    "sha256": "3955FC23A44C9CD8789F4DB0E02C84ED716AECB0955ECAC2CDD134B40EE4ADA5",
+    "bytes": 760
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_i_casing_upper.ass",
+    "sha256": "77B161E3FBFAE6C850E73F1048230B2379624F38D44A1F668A81882D4B1E239C",
+    "bytes": 760
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_j_prerendered_k_as_is.ass",
+    "sha256": "4BA11842C6D3DB5E2AE8036CB0D1C8A8996DFD5A29F4BBAA55509EDD5ED936DE",
+    "bytes": 763
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_j_prerendered_k_upper.ass",
+    "sha256": "18076EA6FFD90D31641E6307B9987D903CCC35BCBBD36F6C4C3835D5D79997D7",
+    "bytes": 770
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_k_duration_cs_inconsistent.ass",
+    "sha256": "1DC94253FDB34B15BD8D1C56CA7B3A697676D828D47DFBF6265095157907878C",
+    "bytes": 761
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_l_flat_duration_cs.ass",
+    "sha256": "384EF75E48880E17196EDD4E22E1267BB11F657CFDA90FF0EBE4D38B97E3007E",
+    "bytes": 768
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_m_empty_dialogues.ass",
+    "sha256": "47938F95F3170633932A3745BD8CABE3E33872D11A4793505DDBB87F0805C678",
+    "bytes": 692
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_n_single_line_hold.ass",
+    "sha256": "7664534352FC0EB12128FA78A7EFD803647E03A37E8861452871874543AA3623",
+    "bytes": 757
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_o_long_line_ceiling.ass",
+    "sha256": "3B7F22EBE488F724ECF104529E3BF3C933F714E068BB79ACE89EF32AE6689DE8",
+    "bytes": 989
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_p_rapid_and_exact_gaps.ass",
+    "sha256": "CED9A6A91BF0CBD9E7E69053724767EE67DFDCE1D2665509149891277A470504",
+    "bytes": 794
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_q_zero_chars_hold.ass",
+    "sha256": "28B61CF52F56CE62BF6553D3E61E86941BC451D962478494E762F015ABC6DAD3",
+    "bytes": 754
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_r_custom_params.ass",
+    "sha256": "0335AE0F116402241445CD9804B5B8D75E6957C093D24A082065CF05EE88583E",
+    "bytes": 758
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w1_s_unicode_spanish.ass",
+    "sha256": "C2945E512600528B2F79F487700DCB23DA710EFA12E904AD1861F4EA008A8715",
+    "bytes": 867
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_t_style_clean_static.ass",
+    "sha256": "7CCA0620F936B289DA679292F605272AA2ADDDEF648B12228C060A1C61AD3463",
+    "bytes": 865
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_t_style_underline.ass",
+    "sha256": "A3AA15C02B690B889CED1C028126F99A6DD6D8199DC42B684A49BC753B908E02",
+    "bytes": 991
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_t_style_word_highlight.ass",
+    "sha256": "CFE5B590A5A77A8B2E2F6A93BFA4E7D8B0B877BE95BFF3EBAAFE8A2C1442812B",
+    "bytes": 919
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_t_style_word_pop.ass",
+    "sha256": "A34B69153326614FFEC3D9E4C1C9315B512EACF9559BB9394893D2C07849C257",
+    "bytes": 1421
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_u_time_offset.ass",
+    "sha256": "98016536053EEAA229AB40C504D73AB2307D417D9C6C6D62273B2E312E6F4AAA",
+    "bytes": 918
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_v_end_time_limit.ass",
+    "sha256": "D4C39DBE62A839D86CBA9EA1712AADD9F1EC11D5BFDEF88BF7EDD74BFBC9A7F3",
+    "bytes": 813
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_v2_effect_driven.ass",
+    "sha256": "1E7647004ADFE35592FA83FC6917B27379A2F169500D3B23CA0B7719A6E532CC",
+    "bytes": 926
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_w_unicode_lastline.ass",
+    "sha256": "A67188717AAF4A53AAEAE1651ADD16A18C72E065ABC79EC9B0EFB28D65AAFC6C",
+    "bytes": 734
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_w2_final_witness.ass",
+    "sha256": "6B947105382DA472BFC89C295CBCA216E60936F376C355A1E8A3B0EF8A2C9982",
+    "bytes": 686
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w2_x_empty_entries.ass",
+    "sha256": "65079CC0FF40717EE825C880CCE15C82F39739043D3C2DF964345D8E17A2C4F1",
+    "bytes": 601
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w3_x_batch_basic.ass",
+    "sha256": "EED57698BBF564B3054B61FEA31EDE53BA31F230504CA40498E6AD84B9153739",
+    "bytes": 809
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w3_x2_batch_runs_overlap.ass",
+    "sha256": "4EFE719CF55A3011EAF506F52F92FECAA837304CD3325F01BD985A6B16B76E33",
+    "bytes": 947
+  },
+  {
+    "path": "tests\\py\\golden\\ass_w3_x3_batch_unicode_floor.ass",
+    "sha256": "BA12AA88E66B3D5A0802C789DF9BCA25CBB42AEE979ED98120923D379C2F43C2",
+    "bytes": 782
+  },
+  {
+    "path": "tests\\py\\golden\\qa\\paopao_fast\\alignment_manifest.json",
+    "sha256": "73560DF32843BE9169BC30D218B36C9BC91C6A5BC051724AE4120292A50FAFCB",
+    "bytes": 271495
+  },
+  {
+    "path": "tests\\py\\golden\\qa\\paopao_fast\\asr_cache.json",
+    "sha256": "E3E908698397E05D801D809F0C9EB768853C2EBB12EA1F91A13C8FF1DAD1C46E",
+    "bytes": 9169
+  },
+  {
+    "path": "tests\\py\\golden\\qa\\paopao_hq\\alignment_manifest.json",
+    "sha256": "252DF1C75DFE8F2BD4396DB89A14DD6AE55E21E849B7D5A5C350D688779EC5DA",
+    "bytes": 271276
+  },
+  {
+    "path": "tests\\py\\golden\\qa\\paopao_hq\\asr_cache.json",
+    "sha256": "BD635CFEE9C6DFB49AF04BCC08200D6458520DBB54A7D965EEE6D8392AA97150",
+    "bytes": 9533
+  },
+  {
+    "path": "tests\\py\\golden\\qa\\paopao_hq\\verification_report.json",
+    "sha256": "7F2A10DD6FB0488B21265F4D0A4B5FF515668BFB77C7545FFC4D6A2720A1B949",
+    "bytes": 6491
+  },
+  {
+    "path": "tests\\py\\golden\\timeline\\paopao_v10\\alignment_manifest.json",
+    "sha256": "825F3791EBB5DD53A02E0F38E0299FF7B917340066A6F3D3E15EBF9BA409A046",
+    "bytes": 295826
+  },
+  {
+    "path": "tests\\py\\golden\\timeline\\paopao_v10\\ear_map.json",
+    "sha256": "D576598357CC54F5E14D16B02F300B875B1662BE68CD3A9F5C35348551BF761C",
+    "bytes": 3720
+  },
+  {
+    "path": "tests\\py\\golden\\timeline\\paopao_v10\\timing_corrections.json",
+    "sha256": "B7FE788C2B8CC335A7359EDC13613BBD403422D2747A8A58629916EDEFA79B76",
+    "bytes": 5325
+  },
+  {
+    "path": "workers\\py\\requirements.lock.txt",
+    "sha256": "D0E4734368E8E321C2580B384556CF45C28934FA433A8587E003F4A8ED2453B7",
+    "bytes": 2927
+  },
+  {
+    "path": "workers\\py\\requirements.txt",
+    "sha256": "76AD28A856761EADA23694EC203107A4CD1FBA296EF0330FB58A3234ED2ED50B",
+    "bytes": 730
+  },
+  {
+    "path": "workers\\py\\tw_engine\\__init__.py",
+    "sha256": "49846D28BDCA3C085B1414B10121C943428A104722E14AA82C25A70959C696A8",
+    "bytes": 343
+  },
+  {
+    "path": "workers\\py\\tw_engine\\automate.py",
+    "sha256": "28FFE0B46263300E0AC66FA717672C5951B47731FCD113DD6D47002E8921A636",
+    "bytes": 90502
+  },
+  {
+    "path": "workers\\py\\tw_engine\\cli_engine.py",
+    "sha256": "A45352E9CF599020DD09B4E5454CDD2BBE4999E3D9D312D17317C53DE4AB5453",
+    "bytes": 456
+  },
+  {
+    "path": "workers\\py\\tw_engine\\cli_interactive.py",
+    "sha256": "C922BB162D455B36EC5483BAE9861484856E668148360722B2EACEF869DFC48F",
+    "bytes": 138657
+  },
+  {
+    "path": "workers\\py\\tw_engine\\cli.py",
+    "sha256": "2CBE8C856EF9D089E4C7C618A6EDE6FA62B02B2B6DEFE210BFBC982BB587ED1E",
+    "bytes": 21759
+  },
+  {
+    "path": "workers\\py\\tw_engine\\effects.json",
+    "sha256": "66CF7D846E9ED8D1F2EE65A76AEF77FA2D9C897F5409EFC52AE8CFB375B3ECBE",
+    "bytes": 2253
+  },
+  {
+    "path": "workers\\py\\tw_engine\\version.py",
+    "sha256": "7D2E603EE51AB6FD1F1D47175F033654EC8F711193BF4662FEAD96AFE911EA8F",
+    "bytes": 15121
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\__init__.py",
+    "sha256": "69027527C1052F36DB4C73DAE4B57D7B0DBD4F9BFD6B9A4D7D54025E5BFB1BE5",
+    "bytes": 737
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\backends.py",
+    "sha256": "8BB43B6DEE5EE9BCD0E20C6FECAF01AB851C28BACAF19C520FBB53A3E8FD620F",
+    "bytes": 1356
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\consensus.py",
+    "sha256": "ECA5E53EBAB2CEE6731C6B314A858E213EA44008F91296D5C5252894DD3B3EB5",
+    "bytes": 2413
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\echora_backend.py",
+    "sha256": "0B0461B96113D2915E24E714A435B5E16D0D7EA1C2D4DED7D4C1E13600A2AA04",
+    "bytes": 10316
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\integrity_verifier.py",
+    "sha256": "FAB06C479D94DA87E887A1F13D51300CF47AEF7F30685FF804C7EAD6E1B9B687",
+    "bytes": 10543
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\mms_fa.py",
+    "sha256": "AC07181ACF3FEEA58EAF794610512B1100735453078BD19CFB13CDDE8D6F7F20",
+    "bytes": 20725
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\multipass.py",
+    "sha256": "9EFC42707D3F18F5476BC70C1442EF6FD9F5F871E72449C7041291A92B2BD3E7",
+    "bytes": 6855
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\number_words.py",
+    "sha256": "A9ADD84B1FC4A701680CB9F477FB417E693A7FB9B162907BF01C7336F726A506",
+    "bytes": 4585
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\onset.py",
+    "sha256": "9E757D9FBC105648F05A5CD3602AFC3B044823DD696BAD647ABD44A8380E7A1A",
+    "bytes": 3944
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\pipeline.py",
+    "sha256": "5ADAA421A1CA9D762ED2F9EC4F1143503041799FF3551FA0AB038DA203E8FC54",
+    "bytes": 105455
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\transient_snapper.py",
+    "sha256": "1E4157AF8DEBDD12EFA017D02DB2B67366352FFA100FF81456FF4DF57B5F92D9",
+    "bytes": 10916
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\tunestudio_backend.py",
+    "sha256": "3C02C874BC74DBD5638EDFB4A035F8DC35073DF1DF4E41A104E9D0E7B0BC8B33",
+    "bytes": 7139
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align\\word_cementer.py",
+    "sha256": "7E3F43B17C80F968C31DF0AE617203BB6FF011DFEDD9BBBC2A715A9494EA023A",
+    "bytes": 19999
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\__init__.py",
+    "sha256": "879967B43ECB8B060FBEB465B4F567F40A09475E635C43CA2AFCCB0B5DFB276D",
+    "bytes": 131
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\consensus.py",
+    "sha256": "4E94BF1AD4A158602741FFF50D16D5D01846CE90D2F572FA31B1FAF62E7860B1",
+    "bytes": 6663
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\correct.py",
+    "sha256": "B8E537AA5418D88BD1E739E41C780BA9D1BB21A831D12516BFBD2F7507CEDAE5",
+    "bytes": 13240
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\ctc_engine.py",
+    "sha256": "0FD2E2AECED849320E4A979A661C54595662ED427B3F72DD26B8140D27A19260",
+    "bytes": 12955
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\echo_model.py",
+    "sha256": "A7019E4464E26D11DCE6CE5082239A68A3405A96132401652F1079646B226E87",
+    "bytes": 6450
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\lang_detect.py",
+    "sha256": "D6DFFF7A16A6BAD8591B5B631ACEC7D6C62C15C5421B5A4FA022013D23132C77",
+    "bytes": 8249
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\occurrence.py",
+    "sha256": "506899935B59BA41719D209D965B074076524EF5B7CC1BB31AD71D18E4802078",
+    "bytes": 27708
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\pipeline.py",
+    "sha256": "D4BC0D793125B99102E36592D214B5A7DE7809B8C859F6E109AFCBA82CB37564",
+    "bytes": 61908
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\placement.py",
+    "sha256": "733D34B973117B235E30102B766DAA1E6A6811983AD4ECB86810170F56A0B48B",
+    "bytes": 35303
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\qa.py",
+    "sha256": "09D3258B8FF1ABEC3B7375131B24BC3524D4F89F30841FDEFCFFC820C6404654",
+    "bytes": 11216
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\retime.py",
+    "sha256": "7953907DA58890BD876805333693B8B6D442E06F7EF2B23931CE370B8D996498",
+    "bytes": 10391
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\schema.py",
+    "sha256": "FCF670D6B2032B4AA12B2CB21DC2CDA427D97B3099809E101163B3E1A052FB5C",
+    "bytes": 1769
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\stage_ir.py",
+    "sha256": "6B8F7DB356AB3ADBB91F171C286FC9F9132CFDFA596AF5A5320DB0CC830E3CAA",
+    "bytes": 5329
+  },
+  {
+    "path": "workers\\py\\tw_engine\\align_v2\\structure.py",
+    "sha256": "DBC2F35735A3FA866CEAFAAA4136ECAF7F455C59EF594C6A3D45004FB173A899",
+    "bytes": 3934
+  },
+  {
+    "path": "workers\\py\\tw_engine\\audio\\__init__.py",
+    "sha256": "D829C3A4D0E3A3947505531E335586C7BF12F03F559DDE7008DABDC54F5C5031",
+    "bytes": 837
+  },
+  {
+    "path": "workers\\py\\tw_engine\\audio\\dsp.py",
+    "sha256": "752BBD13FD611B8BD3508A7A3A41CC57357EB7295ED76CAFA76296EB5A083027",
+    "bytes": 10214
+  },
+  {
+    "path": "workers\\py\\tw_engine\\audio\\streams.py",
+    "sha256": "EFFBAE9F960EEBC309CBC4A0453B6C9CBED18C74DDF8588C60EAB0D8A1AB11D4",
+    "bytes": 8216
+  },
+  {
+    "path": "workers\\py\\tw_engine\\core\\__init__.py",
+    "sha256": "AB8AA0024225D150F62214510734515F3F800ACA6E6C8EA8FA88B2BA61BF2903",
+    "bytes": 46
+  },
+  {
+    "path": "workers\\py\\tw_engine\\core\\hardware.py",
+    "sha256": "FFA540AC319D1A7D13CB9676B1B4143C1B81D704E3EDFE726E711D7F225D7D36",
+    "bytes": 31966
+  },
+  {
+    "path": "workers\\py\\tw_engine\\domain\\__init__.py",
+    "sha256": "D8EDDD9A3E7683907B35D9E1FA7CD86173CE87F320F0F97CBF133E21704FF0EF",
+    "bytes": 544
+  },
+  {
+    "path": "workers\\py\\tw_engine\\domain\\models.py",
+    "sha256": "DDA64D3E25C021A4BB7C66CE1959AC34BD2B358BD9D680FDBDAE3C878BB975B4",
+    "bytes": 4650
+  },
+  {
+    "path": "workers\\py\\tw_engine\\narration\\__init__.py",
+    "sha256": "5FAAEFE6A4DE8BE9033B5F9F8FA824C3C9811A427818DEEA4AA2267320B749EF",
+    "bytes": 939
+  },
+  {
+    "path": "workers\\py\\tw_engine\\narration\\generator.py",
+    "sha256": "B9DF3015DBD5019B864C752847A5B1C4871B9728368DAFDA66C332B7925DEFC6",
+    "bytes": 45413
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\__init__.py",
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "bytes": 0
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\alignment.py",
+    "sha256": "FE11D920741530E3E917A5ABC96F2BE9FC6105B300F13AE9A3AB54D22700CE3C",
+    "bytes": 16962
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\ass_core.py",
+    "sha256": "2C33017A712403AD303FD23D1053FAFDF66BD29708AFC591039C963EC09D69F4",
+    "bytes": 4115
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\ass_writer.py",
+    "sha256": "B6D080C8350133E8254F0F577A46F4F1D8F2A0874F64F709E80AAD8608A6C067",
+    "bytes": 8825
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\lyrics_editor.py",
+    "sha256": "2EDBB3541986429A7BFCD737BC973DC909765643E4C4CB07EB93DC9A7CBA6171",
+    "bytes": 16425
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\manifest_writer.py",
+    "sha256": "579CF25B18BDAEA6FC49A44B2FE21621C010C623758B966653CAA3A7710091C5",
+    "bytes": 17284
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\particles.py",
+    "sha256": "57D2319F52D394E5CE677DB9FF51AE354C2100D57C974970A363FD101127B2C0",
+    "bytes": 30996
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\render.py",
+    "sha256": "1791A1026289B20423FFB58ED932317FA9F7CBA0EFFE9C7742455946CA96AADB",
+    "bytes": 33177
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\schema.py",
+    "sha256": "B4A1CF2EF5D14BC35BF9B8818950BEC133CC76D71402BFBE8476F4709C521388",
+    "bytes": 2482
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\timing.py",
+    "sha256": "C907663652B841E8B77A0B0A8956259D4E38FF6841E460C0A3B4B7EB7499A106",
+    "bytes": 3880
+  },
+  {
+    "path": "workers\\py\\tw_engine\\pipeline\\vocal_exporter.py",
+    "sha256": "5C596AF0D69C1BE2961138D2F37123634D545D8E6FE5A3AAFA80D2F627AE846C",
+    "bytes": 6846
+  },
+  {
+    "path": "workers\\py\\tw_engine\\subtitles\\__init__.py",
+    "sha256": "907CDC301A0FE52B76EAC0AFEB4EB2FE911D86BF47B515694611F26846D8B169",
+    "bytes": 327
+  },
+  {
+    "path": "workers\\py\\tw_engine\\subtitles\\ass_writer.py",
+    "sha256": "4BB0B91DCEE8FC37081C5CDE82464A9DEABBAFF7172BA6E0407C07E83C789B79",
+    "bytes": 9779
+  },
+  {
+    "path": "workers\\py\\tw_engine\\subtitles\\lrc_exporter.py",
+    "sha256": "70FBB9F416CC87D88A0166893B9E44E32B22E74E6E9E0997B94214373DE057E6",
+    "bytes": 7819
+  },
+  {
+    "path": "workers\\py\\tw_engine\\sync\\__init__.py",
+    "sha256": "31CC47C11281C06BE6D2546E4938F5F889350FC10B3F2FFF3DC660E952B59444",
+    "bytes": 776
+  },
+  {
+    "path": "workers\\py\\tw_engine\\sync\\discrepancy_resolver.py",
+    "sha256": "03F77DB29BFE0EE6A6299DFE25DBA0FDC294267425574307F1E1AE7C4132144A",
+    "bytes": 17350
+  },
+  {
+    "path": "workers\\py\\tw_engine\\sync\\ingestor.py",
+    "sha256": "E4F7F4A7872148B656040444FD26AD60A6CA5D54A4E4A8A9E945DBECAD822E22",
+    "bytes": 3751
+  },
+  {
+    "path": "workers\\py\\tw_engine\\sync\\line_synchronizer.py",
+    "sha256": "E99831CA554AB80DF03248A0DB6191BC8F8BFFD9D17845A6EDDAC037CA6B1CCD",
+    "bytes": 28411
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\__init__.py",
+    "sha256": "C6D634074DC11907A3DD1FF0BB4051A5D7A768C350FBDB134716B684BC3C79C4",
+    "bytes": 133
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\__main__.py",
+    "sha256": "AF6D62D920E8A0C6BD3FE6A15F090E796936D9629051E81640810898EC58298C",
+    "bytes": 297
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\audio.py",
+    "sha256": "3D1F463A916302837083B4F26F33526CE53AB8537C53BC33B8923A5978AC8A7B",
+    "bytes": 9366
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\cli.py",
+    "sha256": "6B41567349AB42BB8451CBE6955A4DFB2F732D100F61E38DC25CD144E7DC7F7A",
+    "bytes": 14188
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\config.py",
+    "sha256": "27BC487E6D80587C3B68DAF3C45E7989E858D6BCF07E9C7F2FC7E79EC8A2B250",
+    "bytes": 15093
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\draw.py",
+    "sha256": "54379B2522D3E738C0C02F9CB417DBD0B7ACA38B89EB9E5EE52423272A38BC0C",
+    "bytes": 14766
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\ffmpeg.py",
+    "sha256": "5DE685C0B9025F1F3A71AF9D879776650C4EB6A05D19B4403C214388177E7BC7",
+    "bytes": 11072
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\i18n.py",
+    "sha256": "CDB6A619B4DE92F4C1425946B6D84314AD85636D6CB15971B6513ABAEB24C732",
+    "bytes": 18566
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\presets.py",
+    "sha256": "FD18520673B77108E390FE9C77973C2F265852A2276BE382A7FBB06BC9D46E24",
+    "bytes": 5820
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\render.py",
+    "sha256": "49F2A1B2057188C1AAC53BEB16FCC2DFE1E724FF3AFBC2D0A60B3450D86C9D57",
+    "bytes": 9816
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\layers\\__init__.py",
+    "sha256": "90AC7FB0DE9D83DBF4DA8948AEBE6805201A8C85A918639F1A11FE055B474815",
+    "bytes": 359
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\layers\\background.py",
+    "sha256": "7B7B259620E4F65D5A42E471EDA5CBED37A67CA308921566213B99D4695A96BD",
+    "bytes": 8032
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\layers\\cover.py",
+    "sha256": "2D0CE3CCF8F73606D43454F1A8205210E38879E04C0247F89E6F95D456248157",
+    "bytes": 5488
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\layers\\overlay.py",
+    "sha256": "8EEA69BF0184A1BB5DFCB6CE6F2A71484D5C981B743FE0DC720B01986484F29C",
+    "bytes": 5014
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\layers\\text.py",
+    "sha256": "5856DD8D0B98DE6E88864414CF29466831CC66015A8B4AB232D853588C70B87B",
+    "bytes": 6519
+  },
+  {
+    "path": "workers\\py\\tw_engine\\visualizers\\layers\\visualizer.py",
+    "sha256": "FA8E6023F095EE43CECFD8A097A3A6EAD26C0E1E64757D5F5E4F4DFD11FA7BDF",
+    "bytes": 18723
+  }
+]
