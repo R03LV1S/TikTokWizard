@@ -21,10 +21,10 @@ fn config_path() -> PathBuf {
 }
 
 fn find_python() -> PathBuf {
-    let v1_venv = PathBuf::from(r"C:\Users\User\Desktop\TikTokWizard\DO NOT TOUCH\venv\Scripts\python.exe");
-    if v1_venv.exists() { return v1_venv; }
-    let v2_venv = PathBuf::from(".venv/Scripts/python.exe");
-    if v2_venv.exists() { return v2_venv; }
+    let win_venv = PathBuf::from(".venv/Scripts/python.exe");
+    if win_venv.exists() { return win_venv; }
+    let unix_venv = PathBuf::from(".venv/bin/python");
+    if unix_venv.exists() { return unix_venv; }
     PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
 }
 
