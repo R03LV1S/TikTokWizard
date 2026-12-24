@@ -57,7 +57,7 @@ def _align(p: dict) -> dict:
     if p.get("stem"):
         os.environ["TW_STEM_MODEL"] = str(p["stem"])
 
-    from align_v2.pipeline import V5AlignmentEngine  # noqa: PLC0415
+    from src.align_v2.pipeline import V5AlignmentEngine  # noqa: PLC0415
 
     out_dir = audio_path.parent / f"{audio_path.stem}_tw_out"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,7 @@ def _align(p: dict) -> dict:
 
 def _render(p: dict) -> dict:
     _ensure_engine_path()
-    from pipeline.render import render_karaoke_video  # noqa: PLC0415
+    from src.pipeline.render import render_karaoke_video  # noqa: PLC0415
 
     audio_path = str(p["audio_path"])
     ass_path = str(p["ass_path"])
@@ -94,7 +94,7 @@ def _render(p: dict) -> dict:
 
 def _narrate(p: dict) -> dict:
     _ensure_engine_path()
-    from narration.generator import generate_narration  # noqa: PLC0415
+    from src.narration.generator import generate_narration  # noqa: PLC0415
 
     text = str(p.get("text", "")).strip()
     if not text:
