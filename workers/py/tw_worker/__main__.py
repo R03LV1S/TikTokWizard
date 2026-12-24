@@ -61,8 +61,14 @@ def _align(p: dict) -> dict:
 
     out_dir = audio_path.parent / f"{audio_path.stem}_tw_out"
     out_dir.mkdir(parents=True, exist_ok=True)
-    engine = V5AlignmentEngine(log_fn=lambda msg: sys.stderr.write(f"[align] {msg}\n"))
-    manifest = engine.align(str(audio_path), str(lyrics_path), str(out_dir))
+    stem_mode = "fast" if p.get("stem") == "kim_vocal_2" else "hq"
+    engine = V5AlignmentEngine(stem_mode=stem_mode)
+    manifest = engine.run(
+        str(lyrics_path),
+        str(audio_path),
+        str(out_dir),
+        log=lambda msg: sys.stderr.write(f"[align] {msg}\n"),
+    )
     return {
         "out_dir": str(out_dir),
         "manifest_path": str(out_dir / "alignment_manifest.json"),
