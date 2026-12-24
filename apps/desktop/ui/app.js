@@ -79,8 +79,16 @@ $("#btn-narrate").addEventListener("click", async () => {
 
 const drop = $("#drop");
 const fileInput = $("#file-input");
-drop.addEventListener("click", () => fileInput.click());
-drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+async function browseFiles() {
+  if (invoke) {
+    const paths = await invoke("pick_files");
+    if (paths?.length) handleFiles(paths);
+  } else {
+    fileInput.click();
+  }
+}
+drop.addEventListener("click", browseFiles);
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); browseFiles(); } });
 fileInput.addEventListener("change", () => {
   const files = [...(fileInput.files || [])].map((f) => f.path || f.name);
   if (files.length) handleFiles(files);

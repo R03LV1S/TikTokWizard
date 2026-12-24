@@ -95,6 +95,21 @@ fn save_settings(settings: Value) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn pick_files() -> Vec<String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        rfd::FileDialog::new()
+            .add_filter("Audio & Lyrics", &["mp3", "wav", "flac", "m4a", "ogg", "aac", "opus", "txt", "lrc", "srt", "ass"])
+            .pick_files()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+#[tauri::command]
 async fn probe_capabilities() -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(|| call_worker("capabilities", json!({})))
         .await
@@ -125,8 +140,8 @@ async fn run_narration(payload: Value) -> Result<Value, String> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, probe_capabilities,
-            run_alignment, run_render, run_narration
+            app_info, content_id, load_settings, save_settings, pick_files,
+            probe_capabilities, run_alignment, run_render, run_narration
         ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");

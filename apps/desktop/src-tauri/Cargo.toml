@@ -11,5 +11,6 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde.workspace = true
 serde_json.workspace = true
+rfd = "0.15"
 tw-core = { path = "../../../crates/tw-core" }
 tw-ipc = { path = "../../../crates/tw-ipc" }
