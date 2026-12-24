@@ -25,6 +25,8 @@ function renderSavedProjects() {
     card.addEventListener("mouseleave", () => { card.style.transform = ""; card.style.borderColor = "var(--edge-dim)"; });
     card.addEventListener("click", () => {
       state.ass = proj.ass || null;
+      state.audioBackup = proj.audio_backup || null;
+      state.lyricsBackup = proj.lyrics_backup || null;
       handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
     });
     card.addEventListener("dblclick", () => {
@@ -113,6 +115,7 @@ $("#btn-align").addEventListener("click", async () => {
     const res = await invoke("run_alignment", {
       payload: {
         audio_path: state.audio, lyrics_path: state.lyrics,
+        audio_backup: state.audioBackup || null, lyrics_backup: state.lyricsBackup || null,
         compute: $("#opt-compute").value, stem: $("#opt-stem").value, bidir: $("#opt-bidir").checked,
       }
     });

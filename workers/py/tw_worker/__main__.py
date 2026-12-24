@@ -49,6 +49,10 @@ def _align(p: dict) -> dict:
     _ensure_engine_path()
     audio_path = Path(p["audio_path"])
     lyrics_path = Path(p["lyrics_path"])
+    if not audio_path.is_file() and p.get("audio_backup"):
+        audio_path = Path(p["audio_backup"])
+    if not lyrics_path.is_file() and p.get("lyrics_backup"):
+        lyrics_path = Path(p["lyrics_backup"])
     if not audio_path.is_file():
         raise FileNotFoundError(f"audio not found: {audio_path}")
     if not lyrics_path.is_file():
