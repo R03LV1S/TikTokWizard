@@ -6,6 +6,7 @@ import json
 import os
 import platform
 import sys
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 
@@ -145,6 +146,8 @@ def handle(line: str) -> dict:
             "payload": fn(req.get("payload") or {}),
         }
     except Exception as exc:
+        sys.stderr.write(traceback.format_exc() + "\n")
+        sys.stderr.flush()
         return {
             "protocol": PROTOCOL,
             "correlation_id": cid,
