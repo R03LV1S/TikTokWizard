@@ -38,11 +38,20 @@ async function handleFiles(paths, skipSave = false) {
   $("#btn-align").style.display = state.audio && state.lyrics ? "inline-block" : "none";
 }
 
+let alignPct = 0;
+function setAlignProgress(pct, label) {
+  alignPct = Math.max(alignPct, Math.min(100, pct));
+  $("#align-bar").style.width = `${alignPct}%`;
+  $("#align-pct").textContent = `${Math.round(alignPct)}% · ${label}`;
+}
+
 $("#btn-align").addEventListener("click", async () => {
   if (!invoke || !state.audio || !state.lyrics) return;
   show("align");
+  alignPct = 0;
   $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)...";
-  $("#align-progress").style.display = "block";
+  $("#align-progress-wrap").style.display = "block";
+  setAlignProgress(2, "Initializing…");
   try {
     const res = await invoke("run_alignment", {
       payload: {
@@ -50,13 +59,15 @@ $("#btn-align").addEventListener("click", async () => {
         compute: $("#opt-compute").value, stem: $("#opt-stem").value, bidir: $("#opt-bidir").checked,
       }
     });
+    setAlignProgress(100, "Complete");
     state.ass = res.ass_path;
+    saveAllSettings();
     $("#align-out").textContent = JSON.stringify({ engine: res.engine, version: res.engine_version, words: res.word_count, lines: res.lines.length, ass: res.ass_path }, null, 2);
     $("#editor-lines").textContent = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
   } catch (e) {
     $("#align-out").textContent = `Error: ${e}`;
   } finally {
-    $("#align-progress").style.display = "none";
+    setTimeout(() => { $("#align-progress-wrap").style.display = "none"; }, 1200);
   }
 });
 
@@ -106,9 +117,17 @@ drop.addEventListener("drop", (e) => {
 if (listen) {
   listen("worker://log", (e) => {
     const out = $("#align-out");
-    if (out && $("#align-progress").style.display === "block") {
-      out.textContent += `\n${e.payload}`;
+    const msg = String(e.payload || "");
+    if (out && $("#align-progress-wrap").style.display === "block") {
+      out.textContent += `\n${msg}`;
       out.scrollTop = out.scrollHeight;
+      if (/stem separation/i.test(msg)) setAlignProgress(10, "Separating vocal stems…");
+      else if (/whisper|transcrib/i.test(msg)) setAlignProgress(45, "Transcribing vocals…");
+      else if (/ctc|viterbi|align/i.test(msg)) setAlignProgress(70, "Running dual-CTC alignment…");
+      else if (/consensus|bidirectional/i.test(msg)) setAlignProgress(85, "Triangulating consensus…");
+      else if (/export|karaoke\.ass|manifest/i.test(msg)) setAlignProgress(95, "Writing subtitles & manifest…");
+      const m = msg.match(/\b(\d{1,3})%/);
+      if (m) setAlignProgress(Math.max(alignPct, Math.min(95, Number(m[1]))), msg.trim().slice(0, 60));
     }
   });
   listen("tauri://drag-enter", () => drop.classList.add("hover"));
