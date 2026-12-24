@@ -95,23 +95,31 @@ fn save_settings(settings: Value) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn probe_capabilities() -> Result<Value, String> {
-    call_worker("capabilities", json!({}))
+async fn probe_capabilities() -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(|| call_worker("capabilities", json!({})))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn run_alignment(payload: Value) -> Result<Value, String> {
-    call_worker("align", payload)
+async fn run_alignment(payload: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker("align", payload))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn run_render(payload: Value) -> Result<Value, String> {
-    call_worker("render", payload)
+async fn run_render(payload: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker("render", payload))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn run_narration(payload: Value) -> Result<Value, String> {
-    call_worker("narrate", payload)
+async fn run_narration(payload: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || call_worker("narrate", payload))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 fn main() {
