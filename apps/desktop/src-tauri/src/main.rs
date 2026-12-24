@@ -114,6 +114,19 @@ fn save_settings(settings: Value) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_folder(path: String) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    let target = if p.is_file() { p.parent().unwrap_or(&p).to_path_buf() } else { p };
+    #[cfg(windows)]
+    let status = Command::new("explorer").arg(&target).status();
+    #[cfg(target_os = "macos")]
+    let status = Command::new("open").arg(&target).status();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = Command::new("xdg-open").arg(&target).status();
+    status.map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn pick_files() -> Vec<String> {
     tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
@@ -186,7 +199,7 @@ async fn save_editor(app: AppHandle, payload: Value) -> Result<Value, String> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, clear_cache, pick_files,
+            app_info, content_id, load_settings, save_settings, clear_cache, open_folder, pick_files,
             probe_capabilities, run_alignment, run_render, run_narration, save_editor
         ])
         .run(tauri::generate_context!())

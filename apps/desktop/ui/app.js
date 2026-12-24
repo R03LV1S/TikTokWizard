@@ -27,6 +27,9 @@ function renderSavedProjects() {
       state.ass = proj.ass || null;
       handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
     });
+    card.addEventListener("dblclick", () => {
+      if (invoke) invoke("open_folder", { path: proj.ass || proj.audio });
+    });
     grid.appendChild(card);
   }
 }
