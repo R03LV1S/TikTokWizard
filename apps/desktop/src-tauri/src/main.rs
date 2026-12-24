@@ -164,6 +164,19 @@ fn backup_project_files(job_id: String, audio: Option<String>, lyrics: Option<St
 }
 
 #[tauri::command]
+fn factory_reset() -> Result<String, String> {
+    let dir = config_path().parent().ok_or("no config dir")?.to_path_buf();
+    for name in ["settings.json", "worker.log", "shortcut_declined.flag"] {
+        let p = dir.join(name);
+        if p.exists() { let _ = std::fs::remove_file(&p); }
+    }
+    let proj = dir.join("projects");
+    if proj.exists() { let _ = std::fs::remove_dir_all(&proj); }
+    let _ = Command::new("uv").args(["cache", "prune"]).status();
+    Ok("Factory reset complete. Restored to stock defaults.".into())
+}
+
+#[tauri::command]
 fn clear_cache() -> Result<String, String> {
     let dir = config_path().parent().ok_or("no config dir")?.to_path_buf();
     let mut cleared = 0usize;
@@ -229,8 +242,8 @@ async fn run_auto_heal(app: AppHandle) -> Result<Value, String> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, backup_project_files, clear_cache, open_folder, pick_files,
-            probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal
+            app_info, content_id, load_settings, save_settings, backup_project_files, clear_cache, factory_reset,
+            open_folder, pick_files, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal
         ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");

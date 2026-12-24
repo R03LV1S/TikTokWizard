@@ -270,6 +270,15 @@ async function boot() {
     $("#btn-clear-cache").addEventListener("click", async () => {
       $("#cache-status").textContent = await invoke("clear_cache").catch((e) => `Error: ${e}`);
     });
+    $("#btn-factory-reset").addEventListener("click", async () => {
+      if (!confirm("⚠ Factory Reset: This will permanently delete ALL saved projects, backed-up audio/lyrics, settings, caches, and logs, returning TikTok Wizard to stock defaults. Continue?")) return;
+      $("#cache-status").textContent = await invoke("factory_reset").catch((e) => `Error: ${e}`);
+      state.audio = state.lyrics = state.ass = state.jobId = null;
+      state.projects = [];
+      $("#project-info").style.display = "none";
+      $("#btn-align").style.display = "none";
+      renderSavedProjects();
+    });
 
     dot.className = "dot ok"; label.textContent = `${info.os} · probing hardware…`;
     const caps = await invoke("probe_capabilities").catch((e) => ({ error: String(e) }));
