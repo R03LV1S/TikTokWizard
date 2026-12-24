@@ -18,7 +18,7 @@ document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && n >= 1 && n <= btns.length) show(btns[n - 1].dataset.target);
 });
 
-async function handleFiles(paths) {
+async function handleFiles(paths, skipSave = false) {
   for (const p of paths) {
     if (AUDIO_EXT.test(p)) state.audio = p;
     else if (LYRIC_EXT.test(p)) state.lyrics = p;
@@ -29,6 +29,7 @@ async function handleFiles(paths) {
   if (state.audio && state.lyrics && invoke) {
     try {
       jobId = await invoke("content_id", { dto: { audio_path: state.audio, lyrics_path: state.lyrics } });
+      if (!skipSave) saveAllSettings();
     } catch (e) {
       jobId = `error: ${e}`;
     }
@@ -119,6 +120,18 @@ if (listen) {
   });
 }
 
+function saveAllSettings() {
+  if (!invoke) return;
+  return invoke("save_settings", {
+    settings: {
+      compute: $("#opt-compute").value,
+      stem: $("#opt-stem").value,
+      bidir: $("#opt-bidir").checked,
+      last_project: state.audio || state.lyrics ? { audio: state.audio, lyrics: state.lyrics, ass: state.ass || null } : null,
+    },
+  });
+}
+
 async function boot() {
   const dot = $("#dot"), label = $("#backend");
   if (!invoke) { dot.className = "dot err"; label.textContent = "preview mode (no Tauri runtime)"; return; }
@@ -129,10 +142,14 @@ async function boot() {
     $("#opt-stem").value = settings.stem || "bs_roformer";
     $("#opt-bidir").checked = settings.bidir !== false;
 
-    const save = () => invoke("save_settings", {
-      settings: { compute: $("#opt-compute").value, stem: $("#opt-stem").value, bidir: $("#opt-bidir").checked }
-    });
-    ["#opt-compute", "#opt-stem", "#opt-bidir"].forEach((id) => $(id).addEventListener("change", save));
+    if (settings.last_project) {
+      const lp = settings.last_project;
+      if (lp.ass) state.ass = lp.ass;
+      const paths = [lp.audio, lp.lyrics].filter(Boolean);
+      if (paths.length) await handleFiles(paths, true);
+    }
+
+    ["#opt-compute", "#opt-stem", "#opt-bidir"].forEach((id) => $(id).addEventListener("change", saveAllSettings));
 
     dot.className = "dot ok"; label.textContent = `${info.os} · probing hardware…`;
     const caps = await invoke("probe_capabilities").catch((e) => ({ error: String(e) }));
