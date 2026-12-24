@@ -8,13 +8,11 @@ set "LNK=%USERPROFILE%\Desktop\TikTok Wizard.lnk"
 set "FLAG_DIR=%LOCALAPPDATA%\TikTokWizard"
 set "FLAG=%FLAG_DIR%\shortcut_declined.flag"
 
-if not exist "%EXE%" (
-    echo Building TikTok Wizard ^(release^)...
-    cargo build --release -p tiktokwizard-desktop
-    if errorlevel 1 (
-        pause
-        exit /b 1
-    )
+echo Checking TikTok Wizard build...
+cargo build --release -p tiktokwizard-desktop
+if errorlevel 1 (
+    pause
+    exit /b 1
 )
 
 if not exist "%LNK%" if not exist "%FLAG%" (

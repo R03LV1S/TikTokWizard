@@ -17,10 +17,8 @@ else
 fi
 FLAG="$FLAG_DIR/shortcut_declined.flag"
 
-if [ ! -x "$EXE" ]; then
-    echo "Building TikTok Wizard (release)..."
-    cargo build --release -p tiktokwizard-desktop
-fi
+echo "Checking TikTok Wizard build..."
+cargo build --release -p tiktokwizard-desktop
 
 if [ ! -e "$LNK" ] && [ ! -f "$FLAG" ] && [ -t 0 ]; then
     printf "Desktop shortcut not found. Add TikTok Wizard to your Desktop? [y/N] "
