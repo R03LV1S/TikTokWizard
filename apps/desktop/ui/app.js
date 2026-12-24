@@ -66,7 +66,14 @@ async function handleFiles(paths, skipSave = false) {
       jobId = `error: ${e}`;
     }
   }
-  info.textContent = `audio:  ${state.audio || "(missing)"}\nlyrics: ${state.lyrics || "(missing)"}\njob_id: ${jobId}`;
+  const row = (icon, lbl, val) =>
+    `<div style="display:flex;gap:10px;align-items:center;padding:4px 0">` +
+    `<span style="opacity:.85">${icon}</span>` +
+    `<span class="muted" style="min-width:56px;font-size:.82em">${lbl}</span>` +
+    `<span title="${val}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88em">${val}</span></div>`;
+  info.innerHTML = row("🎵", "Audio", baseName(state.audio) || "(missing)")
+    + row("📝", "Lyrics", baseName(state.lyrics) || "(missing)")
+    + row("🔑", "Job ID", `<span class="mono" style="padding:0;font-size:.85em;opacity:.8">${jobId}</span>`);
   $("#btn-align").style.display = state.audio && state.lyrics ? "inline-block" : "none";
 }
 
