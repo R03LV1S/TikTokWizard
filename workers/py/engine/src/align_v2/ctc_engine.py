@@ -271,3 +271,93 @@ def align_global_words(
         elif post < 0.70: conf=min(conf, word_target-0.01)
         out.append(WordPosterior(f0,f1,round(post,6),round(null_llr,4),round(conf,6),marginal_mass=round(marginal,6)))
     return out
+
+
+@dataclass
+class BidirectionalWordResult:
+    posterior: WordPosterior
+    forward: WordPosterior
+    backward: WordPosterior
+    discrepancy: bool
+    discrepancy_frames: int
+
+
+def align_global_words_bidirectional(
+    log_probs: torch.Tensor,
+    word_token_ids: Sequence[Sequence[int]],
+    blank_id: int,
+    star_id: int,
+    sec_per_frame: float = 0.02,
+    word_target: float = 0.95,
+    silence_frame_mask: np.ndarray | None = None,
+    active_vocal_mask: np.ndarray | None = None,
+    leading_vocal_penalty: float = 0.08,
+    line_indices: Sequence[int] | None = None,
+    intra_line_silence_penalty: float = 0.12,
+    agreement_tol_sec: float = 0.35,
+) -> list[BidirectionalWordResult]:
+    """Run forward (0->T) and backward (T->0) CTC passes and triangulate discrepancies."""
+    fwd = align_global_words(
+        log_probs,
+        word_token_ids,
+        blank_id=blank_id,
+        star_id=star_id,
+        sec_per_frame=sec_per_frame,
+        word_target=word_target,
+        silence_frame_mask=silence_frame_mask,
+        active_vocal_mask=active_vocal_mask,
+        leading_vocal_penalty=leading_vocal_penalty,
+        line_indices=line_indices,
+        intra_line_silence_penalty=intra_line_silence_penalty,
+    )
+    if not fwd:
+        return []
+
+    T = int(log_probs.shape[-2])
+    rev_lp = torch.flip(log_probs, dims=[-2])
+    rev_words = [list(reversed(w)) for w in reversed(word_token_ids)]
+    rev_sil = np.asarray(silence_frame_mask, dtype=bool).reshape(-1)[::-1].copy() if silence_frame_mask is not None else None
+    rev_act = np.asarray(active_vocal_mask, dtype=bool).reshape(-1)[::-1].copy() if active_vocal_mask is not None else None
+    rev_lines = list(reversed(line_indices)) if line_indices is not None else None
+
+    bwd_rev = align_global_words(
+        rev_lp,
+        rev_words,
+        blank_id=blank_id,
+        star_id=star_id,
+        sec_per_frame=sec_per_frame,
+        word_target=word_target,
+        silence_frame_mask=rev_sil,
+        active_vocal_mask=rev_act,
+        leading_vocal_penalty=leading_vocal_penalty,
+        line_indices=rev_lines,
+        intra_line_silence_penalty=intra_line_silence_penalty,
+    )
+
+    bwd: list[WordPosterior] = []
+    for wp in reversed(bwd_rev):
+        f0 = max(0, T - wp.end_frame)
+        f1 = min(T, max(f0 + 1, T - wp.start_frame))
+        bwd.append(WordPosterior(f0, f1, wp.posterior, wp.null_llr, wp.confidence, wp.marginal_mass))
+
+    tol_frames = max(1, int(round(agreement_tol_sec / max(1e-6, sec_per_frame))))
+    results: list[BidirectionalWordResult] = []
+    for f_wp, b_wp in zip(fwd, bwd, strict=True):
+        disc_frames = max(abs(f_wp.start_frame - b_wp.start_frame), abs(f_wp.end_frame - b_wp.end_frame))
+        discrepancy = disc_frames > tol_frames
+        if not discrepancy:
+            f0 = (f_wp.start_frame + b_wp.start_frame) // 2
+            f1 = max(f0 + 1, (f_wp.end_frame + b_wp.end_frame) // 2)
+            chosen = WordPosterior(
+                f0,
+                f1,
+                round(max(f_wp.posterior, b_wp.posterior), 6),
+                round(max(f_wp.null_llr, b_wp.null_llr), 4),
+                round(min(0.999, max(f_wp.confidence, b_wp.confidence)), 6),
+                round(max(f_wp.marginal_mass, b_wp.marginal_mass), 6),
+            )
+        else:
+            # Discrepancy: pick higher-confidence pass; caller can also inspect both passes.
+            chosen = f_wp if f_wp.confidence >= b_wp.confidence else b_wp
+        results.append(BidirectionalWordResult(chosen, f_wp, b_wp, discrepancy, disc_frames))
+    return results
