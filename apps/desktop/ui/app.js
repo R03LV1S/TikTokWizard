@@ -169,6 +169,9 @@ async function boot() {
     }
 
     ["#opt-compute", "#opt-stem", "#opt-bidir"].forEach((id) => $(id).addEventListener("change", saveAllSettings));
+    $("#btn-clear-cache").addEventListener("click", async () => {
+      $("#cache-status").textContent = await invoke("clear_cache").catch((e) => `Error: ${e}`);
+    });
 
     dot.className = "dot ok"; label.textContent = `${info.os} · probing hardware…`;
     const caps = await invoke("probe_capabilities").catch((e) => ({ error: String(e) }));

@@ -129,6 +129,26 @@ async fn pick_files() -> Vec<String> {
 }
 
 #[tauri::command]
+fn clear_cache() -> Result<String, String> {
+    let dir = config_path().parent().ok_or("no config dir")?.to_path_buf();
+    let mut cleared = 0usize;
+    let log = dir.join("worker.log");
+    if log.exists() {
+        std::fs::write(&log, b"").map_err(|e| e.to_string())?;
+        cleared += 1;
+    }
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.extension().and_then(|s| s.to_str()) == Some("tmp") {
+                if std::fs::remove_file(&p).is_ok() { cleared += 1; }
+            }
+        }
+    }
+    Ok(format!("Cleared {cleared} cache/log item(s). Project files untouched."))
+}
+
+#[tauri::command]
 async fn probe_capabilities(app: AppHandle) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "capabilities", json!({})))
         .await
@@ -159,7 +179,7 @@ async fn run_narration(app: AppHandle, payload: Value) -> Result<Value, String> 
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, pick_files,
+            app_info, content_id, load_settings, save_settings, clear_cache, pick_files,
             probe_capabilities, run_alignment, run_render, run_narration
         ])
         .run(tauri::generate_context!())
