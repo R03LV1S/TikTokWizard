@@ -293,7 +293,16 @@ async function boot() {
 
     dot.className = "dot ok"; label.textContent = `${info.os} · probing hardware…`;
     const caps = await invoke("probe_capabilities").catch((e) => ({ error: String(e) }));
-    $("#sys").textContent = JSON.stringify({ info, settings, capabilities: caps }, null, 2);
+    const diagRow = (icon, k, v) =>
+      `<div style="display:flex;gap:10px;align-items:center;padding:4px 0">` +
+      `<span style="opacity:.85">${icon}</span>` +
+      `<span class="muted" style="min-width:80px;font-size:.82em">${k}</span>` +
+      `<span style="font-size:.88em">${v}</span></div>`;
+    $("#sys").innerHTML = diagRow("🖥", "OS", `${info.os} (${info.version})`)
+      + diagRow("⚡", "Backends", (caps.backends || ["cpu"]).join(", "))
+      + diagRow("🐍", "Python", caps.python || "—")
+      + diagRow("🔥", "PyTorch", caps.torch || caps.torch_error || "—")
+      + diagRow("🔌", "Protocol", info.protocol);
     if (caps.backends) label.textContent = `${info.os} · ${caps.backends.join(", ")}`;
   } catch (err) {
     dot.className = "dot err"; label.textContent = "core unavailable"; $("#sys").textContent = String(err);
