@@ -67,10 +67,21 @@ async function boot() {
   const dot = $("#dot"), label = $("#backend");
   if (!invoke) { dot.className = "dot err"; label.textContent = "preview mode (no Tauri runtime)"; return; }
   try {
-    const info = await invoke("app_info");
+    const [info, settings] = await Promise.all([invoke("app_info"), invoke("load_settings")]);
     $("#ver").textContent = `v${info.version}`;
-    $("#sys").textContent = JSON.stringify(info, null, 2);
-    dot.className = "dot ok"; label.textContent = `${info.os} · ${info.protocol}`;
+    $("#opt-compute").value = settings.compute || "auto";
+    $("#opt-stem").value = settings.stem || "bs_roformer";
+    $("#opt-bidir").checked = settings.bidir !== false;
+
+    const save = () => invoke("save_settings", {
+      settings: { compute: $("#opt-compute").value, stem: $("#opt-stem").value, bidir: $("#opt-bidir").checked }
+    });
+    ["#opt-compute", "#opt-stem", "#opt-bidir"].forEach((id) => $(id).addEventListener("change", save));
+
+    dot.className = "dot ok"; label.textContent = `${info.os} · probing hardware…`;
+    const caps = await invoke("probe_capabilities").catch((e) => ({ error: String(e) }));
+    $("#sys").textContent = JSON.stringify({ info, settings, capabilities: caps }, null, 2);
+    if (caps.backends) label.textContent = `${info.os} · ${caps.backends.join(", ")}`;
   } catch (err) {
     dot.className = "dot err"; label.textContent = "core unavailable"; $("#sys").textContent = String(err);
   }

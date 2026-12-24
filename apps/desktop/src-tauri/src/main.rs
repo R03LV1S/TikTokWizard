@@ -1,10 +1,67 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Write};
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
+
+fn config_path() -> PathBuf {
+    let base = if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    } else if cfg!(target_os = "macos") {
+        std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support")).unwrap_or_else(|| PathBuf::from("."))
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+            .unwrap_or_else(|| PathBuf::from("."))
+    };
+    base.join("TikTokWizard").join("settings.json")
+}
+
+fn find_python() -> PathBuf {
+    let v1_venv = PathBuf::from(r"C:\Users\User\Desktop\TikTokWizard\DO NOT TOUCH\venv\Scripts\python.exe");
+    if v1_venv.exists() { return v1_venv; }
+    let v2_venv = PathBuf::from(".venv/Scripts/python.exe");
+    if v2_venv.exists() { return v2_venv; }
+    PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
+}
+
+fn call_worker(method: &str, payload: Value) -> Result<Value, String> {
+    let py = find_python();
+    let mut child = Command::new(&py)
+        .args(["-m", "tw_worker"])
+        .env("PYTHONPATH", "workers/py")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("failed to spawn python ({}): {e}", py.display()))?;
+
+    let mut stdin = child.stdin.take().ok_or("no stdin")?;
+    let stdout = child.stdout.take().ok_or("no stdout")?;
+    let req = Envelope {
+        protocol: PROTOCOL.into(),
+        correlation_id: format!("ui-{method}"),
+        kind: Kind::Request,
+        method: method.into(),
+        payload,
+    };
+    write_frame(&mut stdin, &req).map_err(|e| e.to_string())?;
+    drop(stdin);
+
+    let mut reader = BufReader::new(stdout);
+    let resp = read_frame(&mut reader).map_err(|e| e.to_string())?;
+    let _ = child.wait();
+    if resp.kind == Kind::Error {
+        return Err(resp.payload.to_string());
+    }
+    Ok(resp.payload)
+}
 
 #[tauri::command]
 fn app_info() -> Value {
-    json!({ "version": tw_core::APP_VERSION, "protocol": tw_ipc::PROTOCOL, "os": std::env::consts::OS })
+    json!({ "version": tw_core::APP_VERSION, "protocol": PROTOCOL, "os": std::env::consts::OS })
 }
 
 #[tauri::command]
@@ -12,9 +69,35 @@ fn content_id(dto: Value) -> String {
     tw_core::ids::content_id(&dto)
 }
 
+#[tauri::command]
+fn load_settings() -> Value {
+    let p = config_path();
+    std::fs::read_to_string(&p)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_else(|| json!({ "compute": "auto", "stem": "bs_roformer", "bidir": true }))
+}
+
+#[tauri::command]
+fn save_settings(settings: Value) -> Result<(), String> {
+    let p = config_path();
+    if let Some(dir) = p.parent() { std::fs::create_dir_all(dir).map_err(|e| e.to_string())?; }
+    let tmp = p.with_extension("json.tmp");
+    let mut f = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
+    f.write_all(serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?.as_bytes()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn probe_capabilities() -> Result<Value, String> {
+    call_worker("capabilities", json!({}))
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info, content_id])
+        .invoke_handler(tauri::generate_handler![
+            app_info, content_id, load_settings, save_settings, probe_capabilities
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");
 }
