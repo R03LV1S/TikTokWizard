@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde_json::{json, Value};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
@@ -93,10 +93,26 @@ fn probe_capabilities() -> Result<Value, String> {
     call_worker("capabilities", json!({}))
 }
 
+#[tauri::command]
+fn run_alignment(payload: Value) -> Result<Value, String> {
+    call_worker("align", payload)
+}
+
+#[tauri::command]
+fn run_render(payload: Value) -> Result<Value, String> {
+    call_worker("render", payload)
+}
+
+#[tauri::command]
+fn run_narration(payload: Value) -> Result<Value, String> {
+    call_worker("narrate", payload)
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, probe_capabilities
+            app_info, content_id, load_settings, save_settings, probe_capabilities,
+            run_alignment, run_render, run_narration
         ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");

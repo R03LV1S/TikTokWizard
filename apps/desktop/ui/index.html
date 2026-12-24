@@ -21,11 +21,38 @@
       <div class="dropzone glass-inset" id="drop" role="button" tabindex="0">Click or drop audio (.mp3/.wav/.flac) &amp; lyrics (.txt/.lrc) here</div>
       <input type="file" id="file-input" multiple accept=".mp3,.wav,.flac,.m4a,.ogg,.aac,.opus,.txt,.lrc,.srt,.ass" style="display:none" />
       <div id="project-info" class="glass-inset mono" style="margin-top:16px;display:none"></div>
+      <button id="btn-align" class="glass" style="margin-top:14px;padding:10px 20px;cursor:pointer;display:none;color:var(--text)">Run Alignment →</button>
     </section>
-    <section data-view="align" class="glass panel"><h1>Align</h1><p class="muted">Greenfield v5.10 dual-CTC consensus.</p></section>
-    <section data-view="editor" class="glass panel"><h1>Sync Editor</h1><p class="muted">Word-level timing editor.</p></section>
-    <section data-view="render" class="glass panel"><h1>Render</h1><p class="muted">FX presets · hardware encoder.</p></section>
-    <section data-view="narrate" class="glass panel"><h1>Narration</h1><p class="muted">F5-TTS studio.</p></section>
+    <section data-view="align" class="glass panel">
+      <h1>Align</h1>
+      <p class="muted">Greenfield v5.10 dual-CTC consensus + bidirectional pass.</p>
+      <pre id="align-out" class="glass-inset mono" style="margin-top:16px">No alignment run yet.</pre>
+    </section>
+    <section data-view="editor" class="glass panel">
+      <h1>Sync Editor</h1>
+      <p class="muted">Word-level timing preview.</p>
+      <div id="editor-lines" class="glass-inset mono" style="margin-top:16px;max-height:55vh;overflow:auto">Run alignment first.</div>
+    </section>
+    <section data-view="render" class="glass panel">
+      <h1>Render</h1>
+      <p class="muted">FX presets · hardware encoder.</p>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:16px">
+        <select id="opt-preset" class="glass-inset" style="padding:8px 12px;color:var(--text)">
+          <option value="none">Clean (No FX)</option><option value="bokeh_dust">Bokeh Dust</option>
+          <option value="rising_embers">Rising Embers</option><option value="cinematic_snow">Cinematic Snow</option>
+          <option value="radial_burst">Radial Burst</option><option value="neon_stars">Neon Stars</option>
+        </select>
+        <button id="btn-render" class="glass" style="padding:10px 20px;cursor:pointer;color:var(--text)">Render Video</button>
+      </div>
+      <pre id="render-out" class="glass-inset mono" style="margin-top:16px">Ready.</pre>
+    </section>
+    <section data-view="narrate" class="glass panel">
+      <h1>Narration</h1>
+      <p class="muted">F5-TTS studio.</p>
+      <textarea id="narrate-text" class="glass-inset" rows="4" style="width:100%;margin-top:16px;padding:12px;color:var(--text)" placeholder="Enter narration text..."></textarea>
+      <button id="btn-narrate" class="glass" style="margin-top:12px;padding:10px 20px;cursor:pointer;color:var(--text)">Generate Narration</button>
+      <pre id="narrate-out" class="glass-inset mono" style="margin-top:16px">Ready.</pre>
+    </section>
     <section data-view="system" class="glass panel">
       <h1>Settings</h1>
       <p class="muted">Runtime &amp; hardware preferences.</p>

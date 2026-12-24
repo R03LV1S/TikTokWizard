@@ -3,13 +3,23 @@
 from __future__ import annotations
 
 import json
+import os
 import platform
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
 from . import PROTOCOL
 
 MAX_FRAME_BYTES = 8 * 1024 * 1024
+_ENGINE_ROOT = Path(__file__).resolve().parents[1] / "engine"
+_ENGINE_SRC = _ENGINE_ROOT / "src"
+
+
+def _ensure_engine_path() -> None:
+    for p in (str(_ENGINE_ROOT), str(_ENGINE_SRC)):
+        if p not in sys.path:
+            sys.path.insert(0, p)
 
 
 def _caps(_: dict) -> dict:
@@ -34,9 +44,66 @@ def _caps(_: dict) -> dict:
     return caps
 
 
+def _align(p: dict) -> dict:
+    _ensure_engine_path()
+    audio_path = Path(p["audio_path"])
+    lyrics_path = Path(p["lyrics_path"])
+    if not audio_path.is_file():
+        raise FileNotFoundError(f"audio not found: {audio_path}")
+    if not lyrics_path.is_file():
+        raise FileNotFoundError(f"lyrics not found: {lyrics_path}")
+    if p.get("compute") in ("cpu", "gpu"):
+        os.environ["TW_COMPUTE_MODE"] = p["compute"]
+    if p.get("stem"):
+        os.environ["TW_STEM_MODEL"] = str(p["stem"])
+
+    from align_v2.pipeline import V5AlignmentEngine  # noqa: PLC0415
+
+    out_dir = audio_path.parent / f"{audio_path.stem}_tw_out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    engine = V5AlignmentEngine(log_fn=lambda msg: sys.stderr.write(f"[align] {msg}\n"))
+    manifest = engine.align(str(audio_path), str(lyrics_path), str(out_dir))
+    return {
+        "out_dir": str(out_dir),
+        "manifest_path": str(out_dir / "alignment_manifest.json"),
+        "ass_path": str(out_dir / "karaoke.ass"),
+        "lrc_path": str(out_dir / "lyrics_synced.lrc"),
+        "engine": manifest.get("engine"),
+        "engine_version": manifest.get("engine_version"),
+        "lines": manifest.get("lines", []),
+        "word_count": len(manifest.get("words", [])),
+    }
+
+
+def _render(p: dict) -> dict:
+    _ensure_engine_path()
+    from pipeline.render import render_karaoke_video  # noqa: PLC0415
+
+    audio_path = str(p["audio_path"])
+    ass_path = str(p["ass_path"])
+    out_path = str(p.get("output_path") or Path(audio_path).with_suffix(".mp4"))
+    render_karaoke_video(audio_path=audio_path, ass_path=ass_path, output_path=out_path, preset=p.get("preset", "none"))
+    return {"output_path": out_path}
+
+
+def _narrate(p: dict) -> dict:
+    _ensure_engine_path()
+    from narration.generator import generate_narration  # noqa: PLC0415
+
+    text = str(p.get("text", "")).strip()
+    if not text:
+        raise ValueError("narration text is empty")
+    out_path = str(p.get("output_path") or Path.home() / "Desktop" / "narration.wav")
+    generate_narration(text=text, output_path=out_path, voice_ref=p.get("voice_ref"))
+    return {"output_path": out_path}
+
+
 HANDLERS: dict[str, Callable[[dict], dict]] = {
     "ping": lambda p: {"pong": True, "echo": p},
     "capabilities": _caps,
+    "align": _align,
+    "render": _render,
+    "narrate": _narrate,
 }
 
 
@@ -52,11 +119,21 @@ def handle(line: str) -> dict:
         fn = HANDLERS.get(req.get("method", ""))
         if fn is None:
             raise KeyError(f"unknown method {req.get('method')!r}")
-        return {"protocol": PROTOCOL, "correlation_id": cid, "kind": "response",
-                "method": req["method"], "payload": fn(req.get("payload") or {})}
+        return {
+            "protocol": PROTOCOL,
+            "correlation_id": cid,
+            "kind": "response",
+            "method": req["method"],
+            "payload": fn(req.get("payload") or {}),
+        }
     except Exception as exc:
-        return {"protocol": PROTOCOL, "correlation_id": cid, "kind": "error",
-                "method": "error", "payload": {"type": type(exc).__name__, "message": str(exc)}}
+        return {
+            "protocol": PROTOCOL,
+            "correlation_id": cid,
+            "kind": "error",
+            "method": "error",
+            "payload": {"type": type(exc).__name__, "message": str(exc)},
+        }
 
 
 def main() -> int:

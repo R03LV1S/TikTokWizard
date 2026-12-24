@@ -34,7 +34,45 @@ async function handleFiles(paths) {
     }
   }
   info.textContent = `audio:  ${state.audio || "(missing)"}\nlyrics: ${state.lyrics || "(missing)"}\njob_id: ${jobId}`;
+  $("#btn-align").style.display = state.audio && state.lyrics ? "inline-block" : "none";
 }
+
+$("#btn-align").addEventListener("click", async () => {
+  if (!invoke || !state.audio || !state.lyrics) return;
+  show("align");
+  $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)...";
+  try {
+    const res = await invoke("run_alignment", {
+      payload: {
+        audio_path: state.audio, lyrics_path: state.lyrics,
+        compute: $("#opt-compute").value, stem: $("#opt-stem").value, bidir: $("#opt-bidir").checked,
+      }
+    });
+    state.ass = res.ass_path;
+    $("#align-out").textContent = JSON.stringify({ engine: res.engine, version: res.engine_version, words: res.word_count, lines: res.lines.length, ass: res.ass_path }, null, 2);
+    $("#editor-lines").textContent = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
+  } catch (e) {
+    $("#align-out").textContent = `Error: ${e}`;
+  }
+});
+
+$("#btn-render").addEventListener("click", async () => {
+  if (!invoke || !state.audio || !state.ass) { $("#render-out").textContent = "Run alignment first."; return; }
+  $("#render-out").textContent = "Rendering video...";
+  try {
+    const res = await invoke("run_render", { payload: { audio_path: state.audio, ass_path: state.ass, preset: $("#opt-preset").value } });
+    $("#render-out").textContent = `Done: ${res.output_path}`;
+  } catch (e) { $("#render-out").textContent = `Error: ${e}`; }
+});
+
+$("#btn-narrate").addEventListener("click", async () => {
+  if (!invoke) return;
+  $("#narrate-out").textContent = "Generating narration...";
+  try {
+    const res = await invoke("run_narration", { payload: { text: $("#narrate-text").value } });
+    $("#narrate-out").textContent = `Done: ${res.output_path}`;
+  } catch (e) { $("#narrate-out").textContent = `Error: ${e}`; }
+});
 
 const drop = $("#drop");
 const fileInput = $("#file-input");
