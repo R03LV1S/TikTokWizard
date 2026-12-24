@@ -15,6 +15,10 @@ for /f %%i in ('git rev-parse origin/main 2^>nul') do set "REMOTE_REV=%%i"
 if defined REMOTE_REV if not "%LOCAL_REV%"=="%REMOTE_REV%" (
     echo Updating TikTok Wizard...
     git pull --ff-only origin main
+    where uv >nul 2>&1 && (
+        if exist ".venv\Scripts\python.exe" uv pip sync workers\py\engine\requirements.lock.txt --python .venv\Scripts\python.exe >nul 2>&1
+        uv cache prune >nul 2>&1
+    )
 )
 
 echo Checking TikTok Wizard build...

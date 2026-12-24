@@ -158,7 +158,8 @@ fn clear_cache() -> Result<String, String> {
             }
         }
     }
-    Ok(format!("Cleared {cleared} cache/log item(s). Project files untouched."))
+    let _ = Command::new("uv").args(["cache", "prune"]).status();
+    Ok(format!("Cleared {cleared} cache/log item(s) + pruned uv wheel cache. Project files untouched."))
 }
 
 #[tauri::command]

@@ -22,6 +22,10 @@ if git fetch -q origin main 2>/dev/null; then
     if [ "$(git rev-parse HEAD 2>/dev/null)" != "$(git rev-parse origin/main 2>/dev/null)" ]; then
         echo "Updating TikTok Wizard..."
         git pull --ff-only origin main
+        if command -v uv >/dev/null 2>&1; then
+            [ -x ".venv/bin/python" ] && uv pip sync workers/py/engine/requirements.lock.txt --python .venv/bin/python >/dev/null 2>&1 || true
+            uv cache prune >/dev/null 2>&1 || true
+        fi
     fi
 fi
 
