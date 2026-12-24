@@ -7,7 +7,7 @@
     "withGlobalTauri": true,
     "windows": [
       { "title": "TikTok Wizard", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 600,
-        "transparent": true, "decorations": true }
+        "maximized": true, "transparent": true, "decorations": true }
     ],
     "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" }
   },
