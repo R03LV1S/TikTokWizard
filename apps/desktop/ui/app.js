@@ -79,9 +79,10 @@ function setAlignProgress(pct, label) {
   alignPct = Math.max(alignPct, Math.min(100, pct));
   if (label) alignLabel = label;
   $("#align-bar").style.width = `${alignPct}%`;
+  $("#align-pct-num").textContent = `${Math.round(alignPct)}%`;
   const elapsed = alignStart ? (Date.now() - alignStart) / 1000 : 0;
   const est = alignPct >= 10 && alignPct < 100 ? ` · ~${fmtTime(elapsed * (100 - alignPct) / alignPct)} left` : "";
-  $("#align-pct").textContent = `${Math.round(alignPct)}% · ${fmtTime(elapsed)} elapsed${est} · ${alignLabel}`;
+  $("#align-pct").textContent = `${fmtTime(elapsed)} elapsed · ${alignLabel}${est}`;
 }
 
 $("#btn-align").addEventListener("click", async () => {

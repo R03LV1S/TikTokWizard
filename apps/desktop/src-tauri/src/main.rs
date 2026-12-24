@@ -75,7 +75,14 @@ fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<
     drop(stdin);
 
     let mut reader = BufReader::new(stdout);
-    let resp = read_frame(&mut reader).map_err(|e| e.to_string())?;
+    let resp = match read_frame(&mut reader) {
+        Ok(r) => r,
+        Err(e) => {
+            let status = child.wait().map(|s| s.to_string()).unwrap_or_else(|_| "unknown".into());
+            let _ = log_thread.join();
+            return Err(format!("worker exited ({status}): {e} — check %LOCALAPPDATA%\\TikTokWizard\\worker.log"));
+        }
+    };
     let _ = child.wait();
     let _ = log_thread.join();
     if resp.kind == Kind::Error {
