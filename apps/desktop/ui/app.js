@@ -15,12 +15,20 @@ function renderSavedProjects() {
   grid.innerHTML = "";
   for (const proj of state.projects) {
     const title = (baseName(proj.audio) || "Untitled").replace(/\.[^.]+$/, "");
-    const card = document.createElement("button");
+    const card = document.createElement("div");
     card.className = "glass-inset";
-    card.style.cssText = "display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 14px;cursor:pointer;color:var(--text);border:1px solid var(--edge-dim);transition:transform .2s var(--ease),border-color .2s";
-    card.innerHTML = `<div style="font-size:32px;line-height:1;margin-bottom:8px">📁</div>`
+    card.style.cssText = "position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 14px;cursor:pointer;color:var(--text);border:1px solid var(--edge-dim);transition:transform .2s var(--ease),border-color .2s";
+    card.innerHTML = `<button class="proj-del" title="Remove project" style="all:unset;position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:13px;opacity:.6;cursor:pointer">×</button>`
+      + `<div style="font-size:32px;line-height:1;margin-bottom:8px">📁</div>`
       + `<div style="font-weight:600;font-size:.92em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>`
       + `<div class="muted" style="font-size:.75em;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${baseName(proj.lyrics)}</div>`;
+    card.querySelector(".proj-del").addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.projects = state.projects.filter((p) => p.job_id !== proj.job_id);
+      if (invoke) invoke("delete_project", { jobId: proj.job_id }).catch(() => {});
+      saveAllSettings();
+      renderSavedProjects();
+    });
     card.addEventListener("mouseenter", () => { card.style.transform = "translateY(-2px)"; card.style.borderColor = "var(--accent-2)"; });
     card.addEventListener("mouseleave", () => { card.style.transform = ""; card.style.borderColor = "var(--edge-dim)"; });
     card.addEventListener("click", () => {

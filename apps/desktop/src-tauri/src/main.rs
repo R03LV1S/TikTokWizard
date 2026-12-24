@@ -164,6 +164,16 @@ fn backup_project_files(job_id: String, audio: Option<String>, lyrics: Option<St
 }
 
 #[tauri::command]
+fn delete_project(job_id: String) -> Result<(), String> {
+    let slug: String = job_id.chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect();
+    let dir = config_path().parent().ok_or("no config dir")?.join("projects").join(slug);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn factory_reset() -> Result<String, String> {
     let dir = config_path().parent().ok_or("no config dir")?.to_path_buf();
     for name in ["settings.json", "worker.log", "shortcut_declined.flag"] {
@@ -242,7 +252,7 @@ async fn run_auto_heal(app: AppHandle) -> Result<Value, String> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, backup_project_files, clear_cache, factory_reset,
+            app_info, content_id, load_settings, save_settings, backup_project_files, delete_project, clear_cache, factory_reset,
             open_folder, pick_files, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal
         ])
         .run(tauri::generate_context!())
