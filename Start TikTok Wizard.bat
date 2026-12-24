@@ -8,6 +8,15 @@ set "LNK=%USERPROFILE%\Desktop\TikTok Wizard.lnk"
 set "FLAG_DIR=%LOCALAPPDATA%\TikTokWizard"
 set "FLAG=%FLAG_DIR%\shortcut_declined.flag"
 
+echo Checking for updates...
+git fetch -q origin main 2>nul
+for /f %%i in ('git rev-parse HEAD 2^>nul') do set "LOCAL_REV=%%i"
+for /f %%i in ('git rev-parse origin/main 2^>nul') do set "REMOTE_REV=%%i"
+if defined REMOTE_REV if not "%LOCAL_REV%"=="%REMOTE_REV%" (
+    echo Updating TikTok Wizard...
+    git pull --ff-only origin main
+)
+
 echo Checking TikTok Wizard build...
 cargo build --release -p tiktokwizard-desktop
 if errorlevel 1 (

@@ -17,6 +17,14 @@ else
 fi
 FLAG="$FLAG_DIR/shortcut_declined.flag"
 
+echo "Checking for updates..."
+if git fetch -q origin main 2>/dev/null; then
+    if [ "$(git rev-parse HEAD 2>/dev/null)" != "$(git rev-parse origin/main 2>/dev/null)" ]; then
+        echo "Updating TikTok Wizard..."
+        git pull --ff-only origin main
+    fi
+fi
+
 echo "Checking TikTok Wizard build..."
 cargo build --release -p tiktokwizard-desktop
 
