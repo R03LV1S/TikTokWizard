@@ -37,12 +37,15 @@ function renderSavedProjects() {
       state.lyricsBackup = proj.lyrics_backup || null;
       await handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
       if (invoke) {
-        const m = await invoke("load_manifest", { jobId: proj.job_id, assPath: proj.ass || null }).catch(() => null);
+        const m = await invoke("load_manifest", { jobId: proj.job_id, assPath: proj.ass || null, audioPath: proj.audio || null }).catch(() => null);
         if (m) {
           state.ass = m.ass_path || state.ass;
           state.lines = m.lines || [];
           state.words = m.words || [];
           renderSyncEditor();
+          $("#btn-edit-align").style.display = "inline-block";
+        } else {
+          $("#btn-edit-align").style.display = "none";
         }
       }
     });
@@ -102,7 +105,10 @@ async function handleFiles(paths, skipSave = false) {
     + row("📝", "Lyrics", baseName(state.lyrics) || "(missing)")
     + row("🔑", "Job ID", jobId, true);
   $("#btn-align").style.display = state.audio && state.lyrics ? "inline-block" : "none";
+  $("#btn-edit-align").style.display = "none";
 }
+
+$("#btn-edit-align").addEventListener("click", () => show("editor"));
 
 let alignPct = 0, alignLabel = "Starting…", alignStart = 0, alignTimer = null;
 function fmtTime(sec) {

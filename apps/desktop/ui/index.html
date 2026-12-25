@@ -21,7 +21,10 @@
       <div class="dropzone glass-inset" id="drop" role="button" tabindex="0">Click or drop audio (.mp3/.wav/.flac) &amp; lyrics (.txt/.lrc) here</div>
       <input type="file" id="file-input" multiple accept=".mp3,.wav,.flac,.m4a,.ogg,.aac,.opus,.txt,.lrc,.srt,.ass" style="display:none" />
       <div id="project-info" class="glass-inset" style="margin-top:16px;padding:14px 18px;display:none;text-align:left"></div>
-      <button id="btn-align" class="glass" style="margin-top:14px;padding:10px 20px;cursor:pointer;display:none;color:var(--text)">Run Alignment →</button>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+        <button id="btn-align" class="glass" style="padding:10px 20px;cursor:pointer;display:none;color:var(--text)">Run Alignment →</button>
+        <button id="btn-edit-align" class="glass" style="padding:10px 20px;cursor:pointer;display:none;color:var(--accent-2);border-color:rgba(37,244,238,.4)">Edit Alignment →</button>
+      </div>
       <div id="saved-projects-wrap" style="margin-top:24px;display:none">
         <div class="muted" style="font-size:.85em;margin-bottom:8px">Saved Projects</div>
         <div id="saved-projects" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px"></div>

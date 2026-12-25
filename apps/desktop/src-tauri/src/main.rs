@@ -177,7 +177,7 @@ fn backup_project_files(job_id: String, audio: Option<String>, lyrics: Option<St
 }
 
 #[tauri::command]
-fn load_manifest(job_id: String, ass_path: Option<String>) -> Option<Value> {
+fn load_manifest(job_id: String, ass_path: Option<String>, audio_path: Option<String>) -> Option<Value> {
     let mut candidates = Vec::new();
     if let Some(a) = ass_path {
         if let Some(p) = PathBuf::from(a).parent() {
@@ -187,6 +187,12 @@ fn load_manifest(job_id: String, ass_path: Option<String>) -> Option<Value> {
     let slug: String = job_id.chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect();
     if let Some(dir) = config_path().parent() {
         candidates.push(dir.join("projects").join(&slug).join("out").join("alignment_manifest.json"));
+        if let Some(ap) = audio_path {
+            if let Some(stem) = PathBuf::from(ap).file_stem().and_then(|s| s.to_str()) {
+                let stem_slug: String = stem.chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect();
+                candidates.push(dir.join("projects").join(stem_slug).join("out").join("alignment_manifest.json"));
+            }
+        }
     }
     for c in candidates {
         if let Ok(s) = std::fs::read_to_string(&c) {
