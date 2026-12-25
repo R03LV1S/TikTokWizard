@@ -527,6 +527,8 @@ function renderSyncEditor() {
     if (!Array.isArray(line.words) || !line.words.length) line.words = byLine.get(idx) || [];
     const row = document.createElement("div");
     row.className = "word-line";
+    row.style.cursor = "pointer";
+    row.addEventListener("click", () => selectLine(line));
     row.addEventListener("dragover", (e) => { if (draggedWord) { e.preventDefault(); row.classList.add("drag-over"); } });
     row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
     row.addEventListener("drop", (e) => {
@@ -545,13 +547,13 @@ function renderSyncEditor() {
     playBtn.className = "play-line";
     playBtn.title = "Preview sentence (±0.5s buffer)";
     playBtn.textContent = "▶";
-    playBtn.onclick = () => playLinePreview(line);
+    playBtn.onclick = (e) => { e.stopPropagation(); renderDragTimeline(line); playLinePreview(line); };
     row.appendChild(playBtn);
     const ts = document.createElement("button");
     ts.className = "word-ts" + (selectedTarget === line ? " selected" : "");
     ts.title = "Click to edit entire line";
     ts.textContent = `${(line.start_sec ?? 0).toFixed(2)}–${(line.end_sec ?? 0).toFixed(2)}s`;
-    ts.onclick = () => selectLine(line);
+    ts.onclick = (e) => { e.stopPropagation(); selectLine(line); };
     row.appendChild(ts);
     const words = line.words.length ? line.words : [{ text: line.text || "", start_sec: line.start_sec ?? 0, end_sec: line.end_sec ?? 0 }];
     words.forEach((w) => {
@@ -561,7 +563,7 @@ function renderSyncEditor() {
       chip.addEventListener("dragstart", () => { draggedWord = { w, fromLine: line }; });
       chip.addEventListener("dragend", () => { draggedWord = null; });
       chip.innerHTML = `${w.text || w.word || ""}<small>${(w.start_sec ?? 0).toFixed(2)}</small>`;
-      chip.onclick = () => selectWord(w, line);
+      chip.onclick = (e) => { e.stopPropagation(); selectWord(w, line); };
       wordChips.push({ el: chip, s: w.start_sec ?? 0, e: w.end_sec ?? (w.start_sec ?? 0) + 0.1, line });
       row.appendChild(chip);
     });
