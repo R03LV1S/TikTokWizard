@@ -89,31 +89,6 @@
 
       <div id="editor-stage" class="editor-stage">
         <div class="editor-main">
-          <div id="word-inspector" class="glass-inset word-inspector" style="display:none">
-            <div style="display:flex;gap:10px;width:100%;align-items:center">
-              <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0">
-                <input id="wi-text" type="text" class="wi-text" />
-                <div class="wi-row">
-                  <span class="wi-lbl muted">Start</span>
-                  <input id="wi-start" type="number" step="0.01" class="wi-num" />
-                  <button id="wi-s-m50" class="wi-btn glass">-50ms</button>
-                  <button id="wi-s-m10" class="wi-btn glass">-10ms</button>
-                  <button id="wi-s-p10" class="wi-btn glass">+10ms</button>
-                  <button id="wi-s-p50" class="wi-btn glass">+50ms</button>
-                  <span class="wi-lbl muted" style="margin-left:8px">End</span>
-                  <input id="wi-end" type="number" step="0.01" class="wi-num" />
-                  <button id="wi-e-m50" class="wi-btn glass">-50ms</button>
-                  <button id="wi-e-m10" class="wi-btn glass">-10ms</button>
-                  <button id="wi-e-p10" class="wi-btn glass">+10ms</button>
-                  <button id="wi-e-p50" class="wi-btn glass">+50ms</button>
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:6px;width:116px;flex-shrink:0">
-                <button id="wi-auto-snap" class="glass" style="width:100%;padding:6px 0;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);text-align:center" title="Snap timing acoustically using vocal stem">✨ Auto-Snap</button>
-                <button id="btn-save-editor" class="glass" style="width:100%;padding:6px 0;border-radius:10px;font-size:.78em;cursor:pointer;color:#31d07c;border-color:rgba(49,208,124,.4);text-align:center">Save</button>
-              </div>
-            </div>
-          </div>
           <div id="editor-lines" class="glass-inset editor-lines">Run alignment first.</div>
         </div>
         <div id="video-preview" class="video-preview glass-inset" style="display:none">
@@ -123,18 +98,22 @@
         </div>
       </div>
 
-      <div id="drag-timeline-wrap" class="glass-inset" style="display:none;margin-top:10px;padding:8px 14px;width:100%">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px">
-          <span class="muted" style="font-size:.76em">Timeline — click to seek, drag bubbles to slide, drag edges to resize</span>
-          <span id="editor-status" class="muted" style="font-size:.78em"></span>
+      <div id="drag-timeline-wrap" class="glass-inset" style="margin-top:10px;padding:10px 14px;width:100%">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px">
+            <input id="wi-text" type="text" class="wi-text" style="max-width:260px;text-align:left" placeholder="Click a word or line to edit..." />
+            <button id="wi-auto-snap" class="glass" style="padding:5px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);white-space:nowrap" title="Snap timing acoustically using vocal stem">✨ Auto-Snap</button>
+            <button id="btn-save-editor" class="glass" style="padding:5px 14px;border-radius:10px;font-size:.78em;cursor:pointer;color:#31d07c;border-color:rgba(49,208,124,.4);white-space:nowrap">Save</button>
+            <span id="editor-status" class="muted" style="font-size:.78em"></span>
+          </div>
           <div style="display:flex;align-items:center;gap:6px">
-            <button id="btn-tl-zout" class="glass" style="padding:2px 8px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom Out (show surrounding sentences)">− Zoom</button>
-            <button id="btn-tl-zin" class="glass" style="padding:2px 8px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom In">+ Zoom</button>
+            <button id="btn-tl-zout" class="glass" style="padding:3px 9px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom Out (show surrounding sentences)">− Zoom</button>
+            <button id="btn-tl-zin" class="glass" style="padding:3px 9px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom In">+ Zoom</button>
             <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
           </div>
         </div>
         <div id="tl-ruler" class="tl-ruler"></div>
-        <div id="drag-timeline" class="drag-timeline"><div id="tl-playhead" class="tl-playhead"></div></div>
+        <div id="drag-timeline" class="drag-timeline" style="height:64px"><div id="tl-playhead" class="tl-playhead"></div></div>
       </div>
     </section>
     <section data-view="render" class="glass panel">

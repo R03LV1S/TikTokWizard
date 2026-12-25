@@ -331,11 +331,9 @@ $("#btn-stop-preview").addEventListener("click", () => {
 });
 let tlLine = null, tlWinStart = 0, tlWinEnd = 1, tlPad = 0.5;
 function renderDragTimeline(line) {
-  const wrap = $("#drag-timeline-wrap"), track = $("#drag-timeline");
-  const advOn = $("#video-preview").style.display !== "none";
-  if (!advOn || !line || !line.words?.length) { wrap.style.display = "none"; return; }
+  const track = $("#drag-timeline");
+  if (!line || !line.words?.length) return;
   tlLine = line;
-  wrap.style.display = "block";
   const lStart = Math.min(...line.words.map((w) => w.start_sec ?? 0));
   const lEnd = Math.max(...line.words.map((w) => w.end_sec ?? lStart + 0.2));
   tlWinStart = Math.max(0, lStart - tlPad);
@@ -393,10 +391,6 @@ function renderDragTimeline(line) {
         ln.end_sec = Math.max(...ln.words.map((x) => x.end_sec ?? 0));
         b.style.left = `${((w.start_sec - tlWinStart) / span) * 100}%`;
         b.style.width = `${Math.max(1.5, ((w.end_sec - w.start_sec) / span) * 100)}%`;
-        if (selectedTarget === w) {
-          $("#wi-start").value = w.start_sec.toFixed(2);
-          $("#wi-end").value = w.end_sec.toFixed(2);
-        }
       };
       const onUp = () => {
         window.removeEventListener("mousemove", onMove);
@@ -427,13 +421,11 @@ $("#btn-mode-basic").addEventListener("click", () => {
   $("#btn-mode-basic").classList.add("active");
   $("#btn-mode-adv").classList.remove("active");
   $("#video-preview").style.display = "none";
-  $("#drag-timeline-wrap").style.display = "none";
 });
 $("#btn-mode-adv").addEventListener("click", () => {
   $("#btn-mode-adv").classList.add("active");
   $("#btn-mode-basic").classList.remove("active");
   $("#video-preview").style.display = "flex";
-  if (tlLine || state.lines?.length) renderDragTimeline(tlLine || state.lines[0]);
 });
 const seekTimelineAt = (ev) => {
   if (!tlLine || tlWinEnd <= tlWinStart) return;
@@ -492,34 +484,16 @@ function renderSyncEditor() {
     });
     host.appendChild(row);
   });
-}
-
-function bindInspector(textVal, startVal, endVal, onApply) {
-  $("#word-inspector").style.display = "flex";
-  $("#wi-text").value = textVal;
-  $("#wi-start").value = startVal.toFixed(2);
-  $("#wi-end").value = endVal.toFixed(2);
-  $("#wi-text").onchange = onApply;
-  $("#wi-start").onchange = onApply;
-  $("#wi-end").onchange = onApply;
-  const nudge = (id, delta, minVal) => () => { $(id).value = Math.max(minVal, (Number($(id).value) || 0) + delta).toFixed(2); onApply(); };
-  $("#wi-s-m50").onclick = nudge("#wi-start", -0.05, 0);
-  $("#wi-s-m10").onclick = nudge("#wi-start", -0.01, 0);
-  $("#wi-s-p10").onclick = nudge("#wi-start", 0.01, 0);
-  $("#wi-s-p50").onclick = nudge("#wi-start", 0.05, 0);
-  $("#wi-e-m50").onclick = nudge("#wi-end", -0.05, 0.03);
-  $("#wi-e-m10").onclick = nudge("#wi-end", -0.01, 0.03);
-  $("#wi-e-p10").onclick = nudge("#wi-end", 0.01, 0.03);
-  $("#wi-e-p50").onclick = nudge("#wi-end", 0.05, 0.03);
+  if (!tlLine && lines.length) renderDragTimeline(lines[0]);
 }
 
 function selectLine(line) {
   selectedTarget = line;
   renderDragTimeline(line);
-  const oldS = line.start_sec ?? 0, oldE = line.end_sec ?? oldS + 0.5;
+  $("#wi-text").value = line.text || "";
+  $("#wi-text").onchange = () => { line.text = $("#wi-text").value; renderSyncEditor(); };
   $("#wi-auto-snap").onclick = () => {
     if (!line.words?.length) return;
-    // Evenly snap words inside line bounds by character weight (auto-fix overlaps/gaps)
     const s = line.start_sec ?? 0, e = line.end_sec ?? s + 1, dur = Math.max(0.1, e - s);
     const weights = line.words.map((x) => Math.max(1, (x.text || x.word || "").length));
     const total = weights.reduce((a, b) => a + b, 0);
@@ -533,33 +507,24 @@ function selectLine(line) {
     renderSyncEditor();
     renderDragTimeline(line);
   };
-  bindInspector(line.text || "", oldS, oldE, () => {
-    const newS = Math.max(0, Number($("#wi-start").value) || 0);
-    const newE = Math.max(newS + 0.05, Number($("#wi-end").value) || newS + 0.05);
-    const oldDur = Math.max(0.05, (line.end_sec ?? oldE) - (line.start_sec ?? oldS));
-    const scale = (newE - newS) / oldDur;
-    const prevS = line.start_sec ?? oldS;
-    line.text = $("#wi-text").value;
-    line.start_sec = newS;
-    line.end_sec = newE;
-    if (line.words?.length) {
-      for (const w of line.words) {
-        w.start_sec = newS + ((w.start_sec ?? prevS) - prevS) * scale;
-        w.end_sec = Math.max(w.start_sec + 0.03, newS + ((w.end_sec ?? prevS) - prevS) * scale);
-      }
-    }
-    renderSyncEditor();
-  });
   renderSyncEditor();
 }
 
 function selectWord(w, line) {
   selectedTarget = w;
   renderDragTimeline(line);
+  $("#wi-text").value = w.text || w.word || "";
+  $("#wi-text").onchange = () => {
+    w.text = $("#wi-text").value;
+    if ("word" in w) w.word = w.text;
+    if (line.words?.length) line.text = line.words.map((x) => x.text || x.word || "").join(" ");
+    renderSyncEditor();
+    renderDragTimeline(line);
+  };
   $("#wi-auto-snap").onclick = async () => {
     if (!invoke) return;
     const btn = $("#wi-auto-snap");
-    btn.textContent = "Snapping…";
+    btn.textContent = "Snapping";
     try {
       const res = await invoke("snap_word", {
         payload: {
@@ -578,8 +543,6 @@ function selectWord(w, line) {
         line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
         line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
       }
-      $("#wi-start").value = w.start_sec.toFixed(2);
-      $("#wi-end").value = w.end_sec.toFixed(2);
       const sign = res.delta_conf >= 0 ? "+" : "";
       $("#editor-status").textContent = `✨ Snapped "${res.word}" → ${res.start_sec.toFixed(2)}–${res.end_sec.toFixed(2)}s (conf ${res.old_conf} → ${res.new_conf}, ${sign}${res.delta_conf})`;
       renderSyncEditor();
@@ -590,18 +553,6 @@ function selectWord(w, line) {
       btn.textContent = "✨ Auto-Snap";
     }
   };
-  bindInspector(w.text || w.word || "", w.start_sec ?? 0, w.end_sec ?? 0, () => {
-    w.text = $("#wi-text").value;
-    if ("word" in w) w.word = w.text;
-    w.start_sec = Math.max(0, Number($("#wi-start").value) || 0);
-    w.end_sec = Math.max(w.start_sec + 0.03, Number($("#wi-end").value) || w.start_sec + 0.03);
-    if (line.words?.length) {
-      line.text = line.words.map((x) => x.text || x.word || "").join(" ");
-      line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
-      line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
-    }
-    renderSyncEditor();
-  });
   renderSyncEditor();
 }
 
