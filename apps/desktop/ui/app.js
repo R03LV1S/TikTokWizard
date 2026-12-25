@@ -389,16 +389,21 @@ function renderDragTimeline(line) {
       ev.stopPropagation();
       const rect = track.getBoundingClientRect();
       const x0 = ev.clientX, s0 = w.start_sec, e0 = w.end_sec;
+      const allSorted = visible.map((v) => v.w).sort((a, b) => (a.start_sec ?? 0) - (b.start_sec ?? 0));
+      const wi = allSorted.indexOf(w);
+      const minBound = wi > 0 ? (allSorted[wi - 1].end_sec ?? 0) + 0.01 : 0;
+      const maxBound = wi >= 0 && wi < allSorted.length - 1 ? Math.max(minBound + 0.05, (allSorted[wi + 1].start_sec ?? 1e9) - 0.01) : 1e9;
       const onMove = (m) => {
         const dt = ((m.clientX - x0) / rect.width) * span;
         if (mode === "move") {
-          const dur = e0 - s0;
-          w.start_sec = Math.max(0, Number((s0 + dt).toFixed(2)));
-          w.end_sec = Number((w.start_sec + dur).toFixed(2));
+          const dur = Math.min(e0 - s0, maxBound - minBound);
+          const ns = Math.max(minBound, Math.min(maxBound - dur, s0 + dt));
+          w.start_sec = Number(ns.toFixed(2));
+          w.end_sec = Number((ns + dur).toFixed(2));
         } else if (mode === "left") {
-          w.start_sec = Math.max(0, Math.min(e0 - 0.04, Number((s0 + dt).toFixed(2))));
+          w.start_sec = Number(Math.max(minBound, Math.min(e0 - 0.04, s0 + dt)).toFixed(2));
         } else if (mode === "right") {
-          w.end_sec = Math.max(s0 + 0.04, Number((e0 + dt).toFixed(2)));
+          w.end_sec = Number(Math.min(maxBound, Math.max(s0 + 0.04, e0 + dt)).toFixed(2));
         }
         ln.start_sec = Math.min(...ln.words.map((x) => x.start_sec ?? 0));
         ln.end_sec = Math.max(...ln.words.map((x) => x.end_sec ?? 0));
