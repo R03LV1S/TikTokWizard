@@ -61,63 +61,72 @@
         <pre id="align-out" class="glass-inset mono" style="margin-top:8px;max-height:38vh;overflow:auto">No alignment run yet.</pre>
       </details>
     </section>
-    <section data-view="editor" class="glass panel">
-      <h1>Sync Editor</h1>
-      <p class="muted">Click ▶ to preview any sentence (±0.5s buffer) with live word highlighting, or click any timestamp/word to nudge.</p>
+    <section data-view="editor" class="glass panel editor-panel">
       <audio id="sync-audio" preload="metadata"></audio>
-      <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px">
-        <div id="sync-clock" class="glass-inset mono" style="padding:5px 14px;border-radius:999px;font-size:.86em">0:00.00 / 0:00.00</div>
-        <button id="btn-rw5" class="glass" style="padding:5px 10px;border-radius:999px;font-size:.82em;cursor:pointer;color:var(--text)" title="Rewind 5 seconds">« 5s</button>
-        <button id="btn-play-full" class="glass" style="padding:5px 12px;border-radius:999px;font-size:.82em;cursor:pointer;color:var(--accent-2)">▶ Play Full Song</button>
-        <button id="btn-pause-preview" class="glass" style="padding:5px 12px;border-radius:999px;font-size:.82em;cursor:pointer;color:var(--text)">⏸ Pause</button>
-        <button id="btn-ff5" class="glass" style="padding:5px 10px;border-radius:999px;font-size:.82em;cursor:pointer;color:var(--text)" title="Fast-forward 5 seconds">5s »</button>
-        <button id="btn-stop-preview" class="glass" style="padding:5px 12px;border-radius:999px;font-size:.82em;cursor:pointer;color:var(--text)">⏹ Stop</button>
-        <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px">
-          <button id="btn-mode-basic" class="mode-pill active">Basic</button>
-          <button id="btn-mode-adv" class="mode-pill">Advanced Preview</button>
+      <div class="editor-toolbar">
+        <div style="display:flex;align-items:center;gap:10px">
+          <h1 style="margin:0;font-size:1.25rem">Sync Editor</h1>
+          <div id="sync-clock" class="glass-inset mono" style="padding:4px 12px;border-radius:999px;font-size:.82em">0:00.00 / 0:00.00</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center">
+          <button id="btn-rw5" class="glass tb-btn" title="Rewind 5 seconds">« 5s</button>
+          <button id="btn-play-full" class="glass tb-btn" style="color:var(--accent-2)">▶ Play</button>
+          <button id="btn-pause-preview" class="glass tb-btn">⏸ Pause</button>
+          <button id="btn-ff5" class="glass tb-btn" title="Fast-forward 5 seconds">5s »</button>
+          <button id="btn-stop-preview" class="glass tb-btn">⏹ Stop</button>
+          <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px" title="Playback Speed">
+            <button id="btn-spd-half" class="mode-pill">0.5x</button>
+            <button id="btn-spd-1x" class="mode-pill active">1x</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px">
+            <button id="btn-mode-basic" class="mode-pill active">Basic</button>
+            <button id="btn-mode-adv" class="mode-pill">Advanced</button>
+          </div>
+          <button id="btn-save-editor" class="glass tb-btn" style="color:#31d07c;border-color:rgba(49,208,124,.4)">Save</button>
         </div>
       </div>
-      <div id="word-inspector" class="glass-inset word-inspector" style="display:none">
-        <div class="wi-row">
-          <input id="wi-text" type="text" class="wi-text" />
-          <button id="wi-auto-snap" class="glass" style="padding:6px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);white-space:nowrap" title="Snap timing cleanly between neighboring words">✨ Auto-Snap</button>
-        </div>
-        <div class="wi-row">
-          <span class="wi-lbl muted">Start</span>
-          <input id="wi-start" type="number" step="0.01" class="wi-num" />
-          <button id="wi-s-m50" class="wi-btn glass">-50ms</button>
-          <button id="wi-s-m10" class="wi-btn glass">-10ms</button>
-          <button id="wi-s-p10" class="wi-btn glass">+10ms</button>
-          <button id="wi-s-p50" class="wi-btn glass">+50ms</button>
-        </div>
-        <div class="wi-row">
-          <span class="wi-lbl muted">End</span>
-          <input id="wi-end" type="number" step="0.01" class="wi-num" />
-          <button id="wi-e-m50" class="wi-btn glass">-50ms</button>
-          <button id="wi-e-m10" class="wi-btn glass">-10ms</button>
-          <button id="wi-e-p10" class="wi-btn glass">+10ms</button>
-          <button id="wi-e-p50" class="wi-btn glass">+50ms</button>
-        </div>
-      </div>
-      <div id="drag-timeline-wrap" class="glass-inset" style="display:none;margin-top:10px;padding:10px 14px;width:100%;max-width:1080px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <span class="muted" style="font-size:.78em">Timeline — drag word bubbles to slide, drag edges to resize</span>
-          <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
-        </div>
-        <div id="tl-ruler" class="tl-ruler"></div>
-        <div id="drag-timeline" class="drag-timeline"><div id="tl-playhead" class="tl-playhead"></div></div>
-      </div>
+
       <div id="editor-stage" class="editor-stage">
-        <div id="editor-lines" class="glass-inset" style="padding:12px;max-height:46vh;overflow:auto;text-align:left;flex:1">Run alignment first.</div>
+        <div class="editor-main">
+          <div id="word-inspector" class="glass-inset word-inspector" style="display:none">
+            <div class="wi-row">
+              <input id="wi-text" type="text" class="wi-text" />
+              <button id="wi-auto-snap" class="glass" style="padding:5px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);white-space:nowrap" title="Snap timing acoustically using vocal stem">✨ Auto-Snap</button>
+            </div>
+            <div class="wi-row">
+              <span class="wi-lbl muted">Start</span>
+              <input id="wi-start" type="number" step="0.01" class="wi-num" />
+              <button id="wi-s-m50" class="wi-btn glass">-50ms</button>
+              <button id="wi-s-m10" class="wi-btn glass">-10ms</button>
+              <button id="wi-s-p10" class="wi-btn glass">+10ms</button>
+              <button id="wi-s-p50" class="wi-btn glass">+50ms</button>
+              <span class="wi-lbl muted" style="margin-left:8px">End</span>
+              <input id="wi-end" type="number" step="0.01" class="wi-num" />
+              <button id="wi-e-m50" class="wi-btn glass">-50ms</button>
+              <button id="wi-e-m10" class="wi-btn glass">-10ms</button>
+              <button id="wi-e-p10" class="wi-btn glass">+10ms</button>
+              <button id="wi-e-p50" class="wi-btn glass">+50ms</button>
+            </div>
+          </div>
+          <div id="editor-lines" class="glass-inset editor-lines">Run alignment first.</div>
+        </div>
         <div id="video-preview" class="video-preview glass-inset" style="display:none">
           <div class="vp-badge">9:16 LIVE PREVIEW</div>
           <div id="vp-line" class="vp-line">Press ▶ to preview lyrics</div>
           <div id="vp-sec" class="vp-sec mono">0.00s</div>
         </div>
       </div>
-      <div style="display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px">
-        <button id="btn-save-editor" class="glass" style="padding:10px 18px;cursor:pointer;color:var(--text)">Save Changes</button>
-        <span id="editor-status" class="muted" style="font-size:.85em"></span>
+
+      <div id="drag-timeline-wrap" class="glass-inset" style="display:none;margin-top:10px;padding:8px 14px;width:100%">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span class="muted" style="font-size:.76em">Timeline — click to seek, drag bubbles to slide, drag edges to resize</span>
+          <span id="editor-status" class="muted" style="font-size:.78em"></span>
+          <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
+        </div>
+        <div id="tl-ruler" class="tl-ruler"></div>
+        <div id="drag-timeline" class="drag-timeline"><div id="tl-playhead" class="tl-playhead"></div></div>
       </div>
     </section>
     <section data-view="render" class="glass panel">

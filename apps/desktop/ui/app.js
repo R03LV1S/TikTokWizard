@@ -277,6 +277,14 @@ function seekDelta(delta) {
 }
 $("#btn-rw5").addEventListener("click", () => seekDelta(-5));
 $("#btn-ff5").addEventListener("click", () => seekDelta(5));
+const setPlaybackSpeed = (rate) => {
+  const audioEl = $("#sync-audio");
+  if (audioEl) audioEl.playbackRate = rate;
+  $("#btn-spd-half").classList.toggle("active", rate === 0.5);
+  $("#btn-spd-1x").classList.toggle("active", rate === 1);
+};
+$("#btn-spd-half").addEventListener("click", () => setPlaybackSpeed(0.5));
+$("#btn-spd-1x").addEventListener("click", () => setPlaybackSpeed(1));
 $("#btn-play-full").addEventListener("click", () => {
   loadSyncAudio();
   const audioEl = $("#sync-audio");
