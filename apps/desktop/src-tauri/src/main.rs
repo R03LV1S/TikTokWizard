@@ -4,8 +4,11 @@ use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 use tauri::{AppHandle, Emitter};
 use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
+
+static ACTIVE_WORKER_PID: AtomicU32 = AtomicU32::new(0);
 
 fn config_path() -> PathBuf {
     let base = if cfg!(windows) {
@@ -47,6 +50,7 @@ fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to spawn python ({}): {e}", py.display()))?;
+    ACTIVE_WORKER_PID.store(child.id(), Ordering::SeqCst);
 
     let mut stdin = child.stdin.take().ok_or("no stdin")?;
     let stdout = child.stdout.take().ok_or("no stdout")?;
@@ -85,11 +89,13 @@ fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<
     let resp = match read_frame(&mut reader) {
         Ok(r) => r,
         Err(e) => {
+            ACTIVE_WORKER_PID.store(0, Ordering::SeqCst);
             let status = child.wait().map(|s| s.to_string()).unwrap_or_else(|_| "unknown".into());
             let _ = log_thread.join();
             return Err(format!("worker exited ({status}): {e} — check %LOCALAPPDATA%\\TikTokWizard\\worker.log"));
         }
     };
+    ACTIVE_WORKER_PID.store(0, Ordering::SeqCst);
     let _ = child.wait();
     let _ = log_thread.join();
     if resp.kind == Kind::Error {
@@ -250,6 +256,22 @@ async fn save_editor(app: AppHandle, payload: Value) -> Result<Value, String> {
 }
 
 #[tauri::command]
+fn cancel_worker() -> bool {
+    let pid = ACTIVE_WORKER_PID.swap(0, Ordering::SeqCst);
+    if pid == 0 { return false; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill").args(["/F", "/T", "/PID", &pid.to_string()]).creation_flags(0x08000000).status();
+    }
+    #[cfg(unix)]
+    {
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+    }
+    true
+}
+
+#[tauri::command]
 async fn run_auto_heal(app: AppHandle) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "auto_heal", json!({})))
         .await
@@ -260,7 +282,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_info, content_id, load_settings, save_settings, backup_project_files, delete_project, clear_cache, factory_reset,
-            open_folder, pick_files, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal
+            open_folder, pick_files, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker
         ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");

@@ -110,13 +110,23 @@ function setAlignProgress(pct, label) {
   $("#align-pct").textContent = `${fmtTime(elapsed)} elapsed · ${alignLabel}${est}`;
 }
 
+$("#btn-cancel-align").addEventListener("click", async () => {
+  if (!invoke) return;
+  $("#btn-cancel-align").textContent = "Stopping…";
+  await invoke("cancel_worker").catch(() => {});
+});
+
 $("#btn-align").addEventListener("click", async () => {
   if (!invoke || !state.audio || !state.lyrics) return;
   show("align");
   alignPct = 0; alignStart = Date.now();
   clearInterval(alignTimer);
   alignTimer = setInterval(() => setAlignProgress(alignPct, alignLabel), 1000);
+  $("#align-warn-wrap").style.display = "none";
+  $("#align-summary").style.display = "none";
+  $("#align-out").style.display = "block";
   $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)...";
+  $("#btn-cancel-align").textContent = "Stop";
   $("#align-progress-wrap").style.display = "block";
   setAlignProgress(2, "Initializing…");
   try {
@@ -128,9 +138,22 @@ $("#btn-align").addEventListener("click", async () => {
       }
     });
     setAlignProgress(100, "Complete");
+    $("#align-warn-wrap").style.display = "none";
     state.ass = res.ass_path;
     saveAllSettings();
-    $("#align-out").textContent = JSON.stringify({ engine: res.engine, version: res.engine_version, words: res.word_count, lines: res.lines.length, ass: res.ass_path }, null, 2);
+    const s = $("#align-summary");
+    const sRow = (icon, k, v) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><span>${icon}</span><span class="muted" style="min-width:72px;font-size:.82em">${k}</span><span style="font-size:.88em">${v}</span></div>`;
+    s.innerHTML = `<div style="font-weight:700;margin-bottom:8px;color:#31d07c">✅ Alignment Complete</div>`
+      + sRow("⚙️", "Engine", `${res.engine} (v${res.engine_version})`)
+      + sRow("📝", "Synced", `${res.word_count} words · ${res.lines.length} lines`)
+      + sRow("📄", "Subtitles", baseName(res.ass_path))
+      + `<div style="display:flex;gap:10px;margin-top:12px">`
+      + `<button id="btn-go-editor" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Open Sync Editor →</button>`
+      + `<button id="btn-go-render" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Go to Render →</button></div>`;
+    s.style.display = "block";
+    $("#align-out").style.display = "none";
+    $("#btn-go-editor").onclick = () => show("editor");
+    $("#btn-go-render").onclick = () => show("render");
     $("#editor-lines").value = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
   } catch (e) {
     $("#align-out").textContent = `Error: ${e}`;

@@ -30,6 +30,7 @@
     <section data-view="align" class="glass panel">
       <h1>Align</h1>
       <p class="muted">Greenfield v5.10 dual-CTC consensus + bidirectional pass.</p>
+      <div id="align-summary" class="glass-inset" style="display:none;margin-top:16px;padding:16px 20px;text-align:left"></div>
       <pre id="align-out" class="glass-inset mono" style="margin-top:16px;max-height:48vh;overflow:auto">No alignment run yet.</pre>
       <div id="align-warn-wrap" style="display:none;margin-top:10px;gap:10px;align-items:center;justify-content:center">
         <div id="align-warn" style="padding:6px 12px;border-radius:10px;font-size:.82em"></div>
@@ -40,7 +41,10 @@
           <div id="align-bar" class="progress-bar" style="width:0%;animation:none;transition:width .35s ease"></div>
           <span id="align-pct-num" class="progress-pct">0%</span>
         </div>
-        <div id="align-pct" class="glass-inset muted" style="display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;font-size:.85em">0:00 elapsed · Starting…</div>
+        <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px">
+          <div id="align-pct" class="glass-inset muted" style="padding:6px 14px;border-radius:999px;font-size:.85em">0:00 elapsed · Starting…</div>
+          <button id="btn-cancel-align" class="glass" style="padding:6px 14px;border-radius:999px;font-size:.82em;cursor:pointer;color:#ff6b6b;border-color:rgba(255,77,79,.4)">Stop</button>
+        </div>
       </div>
     </section>
     <section data-view="editor" class="glass panel">
