@@ -112,14 +112,63 @@ def _render(p: dict) -> dict:
 
 def _narrate(p: dict) -> dict:
     _ensure_engine_path()
-    from src.narration.generator import generate_narration  # noqa: PLC0415
+    import importlib.util  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    import tempfile  # noqa: PLC0415
+    import time  # noqa: PLC0415
 
     text = str(p.get("text", "")).strip()
     if not text:
         raise ValueError("narration text is empty")
-    out_path = str(p.get("output_path") or Path.home() / "Desktop" / "narration.wav")
-    generate_narration(text=text, output_path=out_path, voice_ref=p.get("voice_ref"))
-    return {"output_path": out_path}
+
+    nar_root = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "TikTokWizard" / "narration"
+    nar_root.mkdir(parents=True, exist_ok=True)
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    out_path = Path(p["output_path"]) if p.get("output_path") else (nar_root / f"narration_{ts}.wav")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    voice_ref = Path(p["voice_ref"]) if p.get("voice_ref") else None
+
+    if importlib.util.find_spec("f5_tts") is not None and voice_ref and voice_ref.is_file():
+        from src.narration.generator import generate_narration  # noqa: PLC0415
+
+        job_dir = nar_root / f"job_{ts}"
+        job_dir.mkdir(parents=True, exist_ok=True)
+        script_path = job_dir / "script.txt"
+        script_path.write_text(text, encoding="utf-8")
+        res = generate_narration(
+            script_path=script_path,
+            reference_voice_path=voice_ref,
+            output_dir=job_dir,
+            ref_text=str(p.get("ref_text") or ""),
+            backend=str(p.get("backend") or "auto"),
+        )
+        return {"output_path": str(res.get("output_path") or out_path), "engine": "f5_tts"}
+
+    # Zero-dependency offline fallback on Windows via native System.Speech SAPI
+    if os.name == "nt":
+        txt_file = Path(tempfile.gettempdir()) / f"tw_nar_{ts}.txt"
+        txt_file.write_text(text, encoding="utf-8")
+        try:
+            ps_cmd = (
+                "Add-Type -AssemblyName System.Speech; "
+                "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                f"$s.SetOutputToWaveFile('{str(out_path).replace(chr(39), chr(39)*2)}'); "
+                f"$s.Speak([System.IO.File]::ReadAllText('{str(txt_file).replace(chr(39), chr(39)*2)}')); "
+                "$s.Dispose()"
+            )
+            subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], check=True, capture_output=True)
+        finally:
+            try:
+                txt_file.unlink(missing_ok=True)
+            except Exception:
+                pass
+        return {
+            "output_path": str(out_path),
+            "engine": "windows_sapi",
+            "note": "Synthesized with Windows SAPI (install f5-tts + select a reference voice for F5-TTS voice cloning).",
+        }
+
+    raise RuntimeError("F5-TTS is not installed and no reference voice sample was provided.")
 
 
 def _save_editor(p: dict) -> dict:
