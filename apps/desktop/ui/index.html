@@ -124,10 +124,14 @@
       </div>
 
       <div id="drag-timeline-wrap" class="glass-inset" style="display:none;margin-top:10px;padding:8px 14px;width:100%">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px">
           <span class="muted" style="font-size:.76em">Timeline — click to seek, drag bubbles to slide, drag edges to resize</span>
           <span id="editor-status" class="muted" style="font-size:.78em"></span>
-          <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button id="btn-tl-zout" class="glass" style="padding:2px 8px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom Out (show surrounding sentences)">− Zoom</button>
+            <button id="btn-tl-zin" class="glass" style="padding:2px 8px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom In">+ Zoom</button>
+            <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
+          </div>
         </div>
         <div id="tl-ruler" class="tl-ruler"></div>
         <div id="drag-timeline" class="drag-timeline"><div id="tl-playhead" class="tl-playhead"></div></div>

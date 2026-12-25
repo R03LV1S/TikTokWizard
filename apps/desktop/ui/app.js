@@ -329,7 +329,7 @@ $("#btn-stop-preview").addEventListener("click", () => {
   const audioEl = $("#sync-audio");
   if (audioEl) { audioEl.currentTime = 0; $("#sync-clock").textContent = `0:00.00 / ${fmtClock(audioEl.duration || 0)}`; }
 });
-let tlLine = null, tlWinStart = 0, tlWinEnd = 1;
+let tlLine = null, tlWinStart = 0, tlWinEnd = 1, tlPad = 0.5;
 function renderDragTimeline(line) {
   const wrap = $("#drag-timeline-wrap"), track = $("#drag-timeline");
   const advOn = $("#video-preview").style.display !== "none";
@@ -338,8 +338,8 @@ function renderDragTimeline(line) {
   wrap.style.display = "block";
   const lStart = Math.min(...line.words.map((w) => w.start_sec ?? 0));
   const lEnd = Math.max(...line.words.map((w) => w.end_sec ?? lStart + 0.2));
-  tlWinStart = Math.max(0, lStart - 0.5);
-  tlWinEnd = Math.max(tlWinStart + 1.0, lEnd + 0.5);
+  tlWinStart = Math.max(0, lStart - tlPad);
+  tlWinEnd = Math.max(tlWinStart + 0.5, lEnd + tlPad);
   const span = tlWinEnd - tlWinStart;
   $("#tl-range").textContent = `${tlWinStart.toFixed(2)}s – ${tlWinEnd.toFixed(2)}s`;
   const ruler = $("#tl-ruler");
@@ -354,11 +354,22 @@ function renderDragTimeline(line) {
   }
   track.querySelectorAll(".tl-bubble").forEach((b) => b.remove());
 
-  line.words.forEach((w) => {
+  // Collect all words across all lines that overlap [tlWinStart, tlWinEnd]
+  const visible = [];
+  for (const ln of (state.lines || [line])) {
+    for (const w of (ln.words || [])) {
+      if ((w.end_sec ?? 0) >= tlWinStart && (w.start_sec ?? 0) <= tlWinEnd) {
+        visible.push({ w, ln });
+      }
+    }
+  }
+
+  visible.forEach(({ w, ln }) => {
     const b = document.createElement("div");
     b.className = "tl-bubble" + (selectedTarget === w ? " selected" : "");
+    if (ln !== line) b.style.opacity = "0.62";
     const leftPct = ((w.start_sec - tlWinStart) / span) * 100;
-    const widthPct = Math.max(2, ((w.end_sec - w.start_sec) / span) * 100);
+    const widthPct = Math.max(1.5, ((w.end_sec - w.start_sec) / span) * 100);
     b.style.left = `${leftPct}%`;
     b.style.width = `${widthPct}%`;
     b.innerHTML = `<span class="tl-handle left"></span>${w.text || w.word || ""}<span class="tl-handle right"></span>`;
@@ -378,10 +389,10 @@ function renderDragTimeline(line) {
         } else if (mode === "right") {
           w.end_sec = Math.max(s0 + 0.04, Number((e0 + dt).toFixed(2)));
         }
-        line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
-        line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
+        ln.start_sec = Math.min(...ln.words.map((x) => x.start_sec ?? 0));
+        ln.end_sec = Math.max(...ln.words.map((x) => x.end_sec ?? 0));
         b.style.left = `${((w.start_sec - tlWinStart) / span) * 100}%`;
-        b.style.width = `${Math.max(2, ((w.end_sec - w.start_sec) / span) * 100)}%`;
+        b.style.width = `${Math.max(1.5, ((w.end_sec - w.start_sec) / span) * 100)}%`;
         if (selectedTarget === w) {
           $("#wi-start").value = w.start_sec.toFixed(2);
           $("#wi-end").value = w.end_sec.toFixed(2);
@@ -399,10 +410,18 @@ function renderDragTimeline(line) {
     b.addEventListener("mousedown", startDrag("move"));
     b.querySelector(".tl-handle.left").addEventListener("mousedown", startDrag("left"));
     b.querySelector(".tl-handle.right").addEventListener("mousedown", startDrag("right"));
-    b.addEventListener("click", (e) => { e.stopPropagation(); selectWord(w, line); });
+    b.addEventListener("click", (e) => { e.stopPropagation(); selectWord(w, ln); });
     track.appendChild(b);
   });
 }
+$("#btn-tl-zout").addEventListener("click", () => {
+  tlPad = Math.min(30, Number((tlPad * 2).toFixed(2)));
+  if (tlLine) renderDragTimeline(tlLine);
+});
+$("#btn-tl-zin").addEventListener("click", () => {
+  tlPad = Math.max(0.15, Number((tlPad / 2).toFixed(2)));
+  if (tlLine) renderDragTimeline(tlLine);
+});
 
 $("#btn-mode-basic").addEventListener("click", () => {
   $("#btn-mode-basic").classList.add("active");
