@@ -133,7 +133,26 @@ def _save_editor(p: dict) -> dict:
     from src.subtitles.ass_writer import write_ass  # noqa: PLC0415
 
     write_ass(lines, str(ass_path))
-    return {"ass_path": str(ass_path), "line_count": len(lines)}
+
+    # Also update alignment_manifest.json so edits persist when reopening the project
+    manifest_path = ass_path.with_name("alignment_manifest.json")
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    else:
+        manifest = {}
+    flat_words = []
+    for li, ln in enumerate(lines):
+        for w in (ln.get("words") or []):
+            wc = dict(w)
+            wc["line_index"] = li
+            flat_words.append(wc)
+    manifest["lines"] = lines
+    if flat_words:
+        manifest["words"] = flat_words
+    tmp = manifest_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(manifest_path)
+    return {"ass_path": str(ass_path), "line_count": len(lines), "word_count": len(flat_words)}
 
 
 def _auto_heal(_: dict) -> dict:
