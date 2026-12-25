@@ -305,7 +305,7 @@ async function boot() {
       + diagRow("🔌", "Protocol", info.protocol);
     const backs = caps.backends || ["cpu"];
     const gpu = backs.find((b) => b !== "cpu");
-    const gpuNames = { cuda: "NVIDIA CUDA", directml: "DirectML GPU", mps: "Apple Silicon", rocm: "AMD ROCm" };
+    const gpuNames = { cuda: "NVIDIA CUDA", xpu: "Intel Arc XPU", directml: "DirectML GPU", mps: "Apple Silicon", rocm: "AMD ROCm" };
     const updateStatusLabel = () => {
       const forceCpu = $("#opt-compute").value === "cpu";
       label.textContent = (!forceCpu && gpu) ? `${gpuNames[gpu] || gpu}: Active` : "CPU: Active";

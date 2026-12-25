@@ -29,6 +29,8 @@ def _caps(_: dict) -> dict:
         import torch  # noqa: PLC0415
 
         caps["torch"] = torch.__version__
+        if getattr(torch, "xpu", None) and torch.xpu.is_available():
+            caps["backends"].insert(0, "xpu")
         if torch.cuda.is_available():
             caps["backends"].insert(0, "cuda")
         if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():

@@ -29,6 +29,10 @@ if git fetch -q origin main 2>/dev/null; then
     fi
 fi
 
+if [ -x ".venv/bin/python" ]; then
+    .venv/bin/python scripts/ensure_gpu_stack.py || true
+fi
+
 echo "Checking TikTok Wizard build..."
 cargo build --release -p tiktokwizard-desktop
 

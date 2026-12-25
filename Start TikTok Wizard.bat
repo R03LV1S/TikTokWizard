@@ -21,6 +21,10 @@ if defined REMOTE_REV if not "%LOCAL_REV%"=="%REMOTE_REV%" (
     )
 )
 
+if exist ".venv\Scripts\python.exe" (
+    .venv\Scripts\python.exe scripts\ensure_gpu_stack.py
+)
+
 echo Checking TikTok Wizard build...
 cargo build --release -p tiktokwizard-desktop
 if errorlevel 1 (
