@@ -41,7 +41,8 @@ def _caps(_: dict) -> dict:
         import onnxruntime as ort  # noqa: PLC0415
 
         if "DmlExecutionProvider" in ort.get_available_providers():
-            caps["backends"].insert(0, "directml")
+            # Native PyTorch GPU backends (xpu/cuda/mps) take display priority over DirectML
+            caps["backends"].insert(max(0, len(caps["backends"]) - 1), "directml")
     except Exception as exc:
         caps["onnxruntime_error"] = f"{type(exc).__name__}: {exc}"
     return caps
