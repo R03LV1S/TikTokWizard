@@ -79,9 +79,10 @@ def main() -> int:
     uv = shutil.which("uv")
     if uv:
         cmd = [uv, "pip", "install", "--reinstall-package", "torch", "--reinstall-package", "torchaudio",
-               "--python", sys.executable, "--index-url", url, "torch", "torchaudio"]
+               "--reinstall-package", "torchvision",
+               "--python", sys.executable, "--index-url", url, "torch", "torchaudio", "torchvision"]
     else:
-        cmd = [sys.executable, "-m", "pip", "install", "--force-reinstall", "--index-url", url, "torch", "torchaudio"]
+        cmd = [sys.executable, "-m", "pip", "install", "--force-reinstall", "--index-url", url, "torch", "torchaudio", "torchvision"]
     return subprocess.call(cmd)
 
 
