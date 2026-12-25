@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/render_studio/1",
+  "title": "TikTokWizard Render Studio Config (WYSIWYG preview + hardware MP4 export)",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "preset", "background", "particles", "visualizer", "lyrics", "overlays", "export"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "preset": { "type": "string" },
+    "background": {
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["twin_aurora", "nebula", "cyber_grid", "gradient", "solid", "image", "video"] },
+        "path": { "type": ["string", "null"] },
+        "fit_mode": { "enum": ["blur_pad", "crop_fill", "mirror_pad", "contain"] },
+        "color1": { "type": "string" },
+        "color2": { "type": "string" },
+        "bg_color": { "type": "string" },
+        "blur": { "type": "number", "minimum": 0, "maximum": 60 },
+        "brightness": { "type": "number", "minimum": 0, "maximum": 1.5 },
+        "saturation": { "type": "number", "minimum": 0, "maximum": 2 },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 2 },
+        "speed": { "type": "number", "minimum": 0, "maximum": 3 },
+        "ken_burns": { "type": "number", "minimum": 1, "maximum": 1.5 },
+        "beat_zoom": { "type": "number", "minimum": 0, "maximum": 0.2 },
+        "beat_shake": { "type": "number", "minimum": 0, "maximum": 30 }
+      }
+    },
+    "particles": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["spores", "bokeh_dust", "rising_embers", "neon_stars", "radial_burst", "cinematic_snow", "matrix_rain", "fireflies", "none"] },
+        "color": { "type": "string" },
+        "color2": { "type": "string" },
+        "count": { "type": "integer", "minimum": 0, "maximum": 400 },
+        "size": { "type": "number", "minimum": 0.3, "maximum": 3 },
+        "speed": { "type": "number", "minimum": 0.1, "maximum": 3 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "beat_pulse": { "type": "number", "minimum": 0, "maximum": 2 }
+      }
+    },
+    "visualizer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "glow_wave", "dual_wave", "curved_ribbon", "bars", "mirror",
+            "segmented_bars", "peak_dots", "sound_pillows", "crosshair_bars",
+            "circle", "ring", "dots", "radial_rays", "polygon_mesh",
+            "center_flower", "starburst", "none"
+          ]
+        },
+        "color1": { "type": "string" },
+        "color2": { "type": "string" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bands": { "type": "integer", "minimum": 24, "maximum": 128 },
+        "freq_range": { "enum": ["full", "bass", "mid", "high"] },
+        "amplitude": { "type": "number", "minimum": 20, "maximum": 420 },
+        "thickness": { "type": "number", "minimum": 1, "maximum": 24 },
+        "gap": { "type": "number", "minimum": 0, "maximum": 20 },
+        "radius": { "type": "number", "minimum": 60, "maximum": 480 },
+        "rotation": { "type": "number", "minimum": -180, "maximum": 180 },
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "glow": { "type": "number", "minimum": 0, "maximum": 48 },
+        "glow_strength": { "type": "number", "minimum": 0, "maximum": 3 },
+        "sensitivity": { "type": "number", "minimum": 0.3, "maximum": 3 },
+        "smoothing": { "type": "number", "minimum": 0, "maximum": 0.95 },
+        "floor_reflection": { "type": "boolean" },
+        "under_fill": { "type": "boolean" },
+        "mirror": { "type": "boolean" },
+        "inward": { "type": "boolean" }
+      }
+    },
+    "lyrics": {
+      "type": "object",
+      "properties": {
+        "style": { "enum": ["word_pop", "word_highlight", "neon_glow", "pill_box", "underline", "word_bounce", "clean_static"] },
+        "font": { "type": "string" },
+        "font_size": { "type": "integer", "minimum": 24, "maximum": 150 },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "casing": { "enum": ["as_is", "upper", "lower", "title"] },
+        "letter_spacing": { "type": "number", "minimum": -2, "maximum": 16 },
+        "base_color": { "type": "string" },
+        "highlight_color": { "type": "string" },
+        "past_color": { "type": "string" },
+        "pill_color": { "type": "string" },
+        "outline_color": { "type": "string" },
+        "outline_width": { "type": "number", "minimum": 0, "maximum": 14 },
+        "shadow_depth": { "type": "number", "minimum": 0, "maximum": 20 },
+        "glow": { "type": "number", "minimum": 0, "maximum": 40 },
+        "pop_scale": { "type": "number", "minimum": 1, "maximum": 1.6 },
+        "max_width_pct": { "type": "number", "minimum": 40, "maximum": 98 },
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "show_next_line": { "type": "boolean" }
+      }
+    },
+    "overlays": {
+      "type": "object",
+      "properties": {
+        "cover_enabled": { "type": "boolean" },
+        "cover_path": { "type": ["string", "null"] },
+        "cover_shape": { "enum": ["vinyl", "circle", "rounded", "square"] },
+        "cover_size": { "type": "number", "minimum": 100, "maximum": 680 },
+        "cover_x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cover_y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cover_spin_rpm": { "type": "number", "minimum": 0, "maximum": 45 },
+        "cover_beat_pulse": { "type": "number", "minimum": 0, "maximum": 0.3 },
+        "cover_border": { "type": "number", "minimum": 0, "maximum": 16 },
+        "cover_border_color": { "type": "string" },
+        "title_text": { "type": "string" },
+        "artist_text": { "type": "string" },
+        "show_metadata": { "type": "boolean" },
+        "progress_enabled": { "type": "boolean" },
+        "progress_y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "progress_width": { "type": "number", "minimum": 0.2, "maximum": 0.95 },
+        "progress_color": { "type": "string" },
+        "show_timecodes": { "type": "boolean" },
+        "handle_text": { "type": "string" },
+        "handle_anchor": { "enum": ["top_left", "top_center", "top_right", "mid_left", "mid_center", "mid_right", "bot_left", "bot_center", "bot_right", "custom"] },
+        "handle_x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "handle_y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "handle_size": { "type": "integer", "minimum": 14, "maximum": 64 },
+        "handle_color": { "type": "string" },
+        "handle_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "safety_pad_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "safety_pad_height": { "type": "number", "minimum": 0, "maximum": 0.3 },
+        "vignette": { "type": "number", "minimum": 0, "maximum": 1 },
+        "beat_flash": { "type": "number", "minimum": 0, "maximum": 0.6 },
+        "chromatic_aberration": { "type": "number", "minimum": 0, "maximum": 24 },
+        "scanlines": { "type": "number", "minimum": 0, "maximum": 0.8 },
+        "letterbox": { "type": "number", "minimum": 0, "maximum": 0.2 },
+        "grain": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "tint_color": { "type": "string" },
+        "tint_strength": { "type": "number", "minimum": 0, "maximum": 0.6 },
+        "fade_in": { "type": "number", "minimum": 0, "maximum": 5 },
+        "fade_out": { "type": "number", "minimum": 0, "maximum": 5 }
+      }
+    },
+    "export": {
+      "type": "object",
+      "properties": {
+        "resolution": { "enum": ["1080x1920", "2160x3840", "1920x1080", "1080x1080", "1080x1350"] },
+        "fps": { "enum": [24, 30, 60] },
+        "crf": { "type": "integer", "minimum": 12, "maximum": 30 },
+        "encoder": { "enum": ["auto", "libx264", "h264_qsv", "h264_nvenc", "h264_amf", "h264_videotoolbox"] },
+        "audio_speed": { "type": "number", "minimum": 0.5, "maximum": 2 },
+        "bass_boost_db": { "type": "number", "minimum": 0, "maximum": 12 },
+        "reverb_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "loudnorm": { "type": "boolean" },
+        "trim_start": { "type": "number", "minimum": 0 },
+        "trim_duration": { "type": ["number", "null"] },
+        "fade_in_audio": { "type": "number", "minimum": 0, "maximum": 5 },
+        "fade_out_audio": { "type": "number", "minimum": 0, "maximum": 5 }
+      }
+    }
+  }
+}

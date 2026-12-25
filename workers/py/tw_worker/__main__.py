@@ -105,76 +105,9 @@ def _align(p: dict) -> dict:
 
 def _render(p: dict) -> dict:
     _ensure_engine_path()
-    import subprocess  # noqa: PLC0415
-    import soundfile as sf  # noqa: PLC0415
-    from src.pipeline.render import build_ffmpeg_command  # noqa: PLC0415
-    from src.core.hardware import resolve_active_profile  # noqa: PLC0415
+    from .studio_render import render_studio_video  # noqa: PLC0415
 
-    audio_path = Path(p["audio_path"])
-    ass_path = Path(p["ass_path"])
-    if not audio_path.is_file():
-        raise FileNotFoundError(f"audio not found: {audio_path}")
-    if not ass_path.is_file():
-        raise FileNotFoundError(f"subtitles not found: {ass_path}")
-
-    out_path = Path(p.get("output_path") or ass_path.with_name(f"{audio_path.stem}.mp4"))
-    info = sf.info(str(audio_path))
-    duration = float(info.frames) / float(info.samplerate)
-
-    # Resolve hardware encoder
-    vcodec = "libx264"
-    try:
-        prof = resolve_active_profile()
-        if prof and getattr(prof, "ffmpeg_encoder", None):
-            vcodec = prof.ffmpeg_encoder
-    except Exception:
-        pass
-
-    config = {
-        "ffmpeg_path": "ffmpeg",
-        "video_width": int(p.get("width", 1080)),
-        "video_height": int(p.get("height", 1920)),
-        "fps": int(p.get("fps", 30)),
-        "video_encoder": vcodec,
-        "crf": int(p.get("crf", 18)),
-    }
-    preset = str(p.get("preset") or "none")
-    viz = str(p.get("visualizer") or "glow_wave")
-    handle = str(p.get("handle") or "").strip()
-    accent = str(p.get("accent_color") or "#25f4ee").lstrip("#")
-
-    effect_cfg = {
-        "background": {"fit_mode": "blur_pad", "color": "0x06060b"},
-        "particles": {"enabled": preset != "none", "preset": preset},
-        "visualizer": {"enabled": viz != "none", "style": viz, "color": f"0x{accent}"},
-        "watermark": {"enabled": bool(handle), "text": handle},
-        "lyrics": {
-            "font": str(p.get("font") or "Arial"),
-            "font_size": int(p.get("font_size") or 64),
-            "primary_color": str(p.get("primary_color") or "#ffffff"),
-            "highlight_color": str(p.get("highlight_color") or "#25f4ee"),
-            "outline": int(p.get("outline") or 3),
-            "position": str(p.get("position") or "center"),
-        },
-    }
-
-    cmd = build_ffmpeg_command(
-        config=config,
-        effect_cfg=effect_cfg,
-        audio_path=audio_path,
-        background_path=None,
-        defaults_dir=_ENGINE_ROOT,
-        ass_path=ass_path,
-        output_path=out_path,
-        duration=duration,
-    )
-    sys.stderr.write(f"[render] Running FFmpeg ({vcodec}, preset={preset}, viz={viz}) -> {out_path}\n")
-    sys.stderr.flush()
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if proc.returncode != 0:
-        tail = (proc.stderr or "")[-600:]
-        raise RuntimeError(f"FFmpeg failed (code {proc.returncode}): {tail}")
-    return {"output_path": str(out_path), "encoder": vcodec, "duration": round(duration, 2)}
+    return render_studio_video(p)
 
 
 def _narrate(p: dict) -> dict:

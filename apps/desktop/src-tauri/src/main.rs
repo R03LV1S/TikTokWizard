@@ -147,6 +147,42 @@ fn open_folder(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_path(path: String) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    if !p.exists() {
+        return Err(format!("file not found: {path}"));
+    }
+    #[cfg(windows)]
+    let status = {
+        use std::os::windows::process::CommandExt;
+        Command::new("cmd")
+            .args(["/C", "start", "", &path])
+            .creation_flags(0x08000000)
+            .status()
+    };
+    #[cfg(target_os = "macos")]
+    let status = Command::new("open").arg(&p).status();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = Command::new("xdg-open").arg(&p).status();
+    status.map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn pick_media(kind: String) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dialog = if kind == "cover" {
+            rfd::FileDialog::new().add_filter("Cover Art", &["jpg", "jpeg", "png", "webp"])
+        } else {
+            rfd::FileDialog::new().add_filter("Background Media", &["mp4", "mov", "webm", "mkv", "gif", "jpg", "jpeg", "png", "webp"])
+        };
+        dialog.pick_file().map(|p| p.to_string_lossy().into_owned())
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+#[tauri::command]
 async fn pick_files() -> Vec<String> {
     tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
@@ -320,7 +356,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_info, content_id, load_settings, save_settings, backup_project_files, load_manifest, delete_project, clear_cache, factory_reset,
-            open_folder, pick_files, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker, snap_word
+            open_folder, open_path, pick_files, pick_media, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker, snap_word
         ])
         .run(tauri::generate_context!())
         .expect("failed to start TikTokWizard desktop shell");

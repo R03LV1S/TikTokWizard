@@ -137,63 +137,62 @@
         <div id="drag-timeline" class="drag-timeline" style="height:96px"><div id="tl-playhead" class="tl-playhead"></div></div>
       </div>
     </section>
-    <section data-view="render" class="glass panel editor-panel">
+    <section data-view="render" class="glass panel editor-panel rs-panel">
+      <audio id="rs-audio" preload="metadata"></audio>
       <div class="editor-toolbar">
-        <div>
+        <div style="display:flex;align-items:center;gap:10px">
           <h1 style="margin:0;font-size:1.25rem">Render Studio</h1>
+          <span id="rs-preset-badge" class="rs-badge">Emerald Plasma</span>
         </div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <span id="render-out" class="muted" style="font-size:.82em">Ready</span>
-          <button id="btn-render" class="glass tb-btn" style="color:var(--accent-2);border-color:rgba(37,244,238,.45);font-weight:600">🎬 Render Video</button>
+        <div id="rs-hud" class="rs-hud glass-inset" style="display:none">
+          <div class="rs-hud-bar"><i id="rs-bar"></i></div>
+          <span id="rs-pct" class="mono" style="padding:0;font-size:.8em;color:var(--accent-2)">0%</span>
+          <span id="rs-stage" style="font-size:.8em;white-space:nowrap">Ready</span>
+          <button id="rs-stop" class="hud-stop" style="padding:3px 10px">⏹ Stop</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span id="rs-status" class="muted" style="font-size:.78em;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          <div id="rs-post-actions" style="display:none;gap:6px">
+            <button id="rs-play-out" class="glass tb-btn" style="color:#31d07c;border-color:rgba(49,208,124,.4)">▶ Play Video</button>
+            <button id="rs-open-out" class="glass tb-btn">📁 Open Folder</button>
+          </div>
+          <button id="btn-render-test" class="glass tb-btn" title="Render a fast 10-second preview MP4">⚡ 10s Test Clip</button>
+          <button id="btn-render" class="glass tb-btn rs-cta">🎬 Render Full Video</button>
         </div>
       </div>
-      <div class="render-grid">
-        <div class="render-controls glass-inset">
-          <label class="rc-row"><span>FX / Particles</span>
-            <select id="opt-preset">
-              <option value="neon_aurora">Neon Aurora</option>
-              <option value="neon_stars">Neon Stars</option>
-              <option value="bokeh_dust">Bokeh Dust</option>
-              <option value="rising_embers">Rising Embers</option>
-              <option value="cinematic_snow">Cinematic Snow</option>
-              <option value="radial_burst">Radial Burst</option>
-              <option value="none">Clean (No FX)</option>
-            </select>
-          </label>
-          <label class="rc-row"><span>Visualizer Bar</span>
-            <select id="opt-viz">
-              <option value="glow_wave">Neon Glow Wave</option>
-              <option value="spectrum">Spectrum Bars</option>
-              <option value="mirror">Mirror Pulse</option>
-              <option value="none">None</option>
-            </select>
-          </label>
-          <label class="rc-row"><span>FX / Glow Color</span><input id="opt-accent" type="color" value="#39ff14" /></label>
-          <label class="rc-row"><span>Lyrics Font</span>
-            <select id="opt-font">
-              <option value="Segoe UI">Segoe UI</option>
-              <option value="Montserrat">Montserrat</option>
-              <option value="Impact">Impact</option>
-              <option value="Arial">Arial</option>
-              <option value="Georgia">Georgia</option>
-            </select>
-          </label>
-          <label class="rc-row"><span>Font Size</span><input id="opt-fsize" type="range" min="18" max="44" value="28" /></label>
-          <label class="rc-row"><span>Text / Highlight</span>
-            <span style="display:flex;gap:8px"><input id="opt-color-txt" type="color" value="#ffffff" title="Lyrics color" /><input id="opt-color-hi" type="color" value="#39ff14" title="Active word highlight" /></span>
-          </label>
-          <label class="rc-row"><span>Outline Thickness</span><input id="opt-outline" type="range" min="0" max="6" value="3" /></label>
-          <label class="rc-row"><span>Lyric Position</span>
-            <select id="opt-pos">
-              <option value="center">Center</option>
-              <option value="top">Top</option>
-              <option value="bottom">Bottom</option>
-            </select>
-          </label>
-          <label class="rc-row"><span>User Handle</span><input id="opt-handle" type="text" placeholder="@yourhandle" class="rc-input" /></label>
-        </div>
-        <div class="render-preview-wrap">
-          <canvas id="render-canvas" width="324" height="576" class="render-canvas glass-inset"></canvas>
+
+      <div class="rs-grid">
+        <aside class="rs-sidebar glass-inset">
+          <div class="rs-tabs">
+            <button class="rs-tab active" data-tab="templates">✨<span>Presets</span></button>
+            <button class="rs-tab" data-tab="backdrop">🖼<span>Backdrop</span></button>
+            <button class="rs-tab" data-tab="particles">🌌<span>Particles</span></button>
+            <button class="rs-tab" data-tab="visualizer">📊<span>Visualizer</span></button>
+            <button class="rs-tab" data-tab="lyrics">🎤<span>Lyrics</span></button>
+            <button class="rs-tab" data-tab="overlays">💿<span>FX &amp; Cover</span></button>
+            <button class="rs-tab" data-tab="export">🚀<span>Export</span></button>
+          </div>
+          <div id="rs-inspector" class="rs-inspector"></div>
+        </aside>
+
+        <div class="rs-stage">
+          <div class="rs-stage-bar">
+            <button id="rs-safe-zone" class="glass tb-btn" title="Toggle TikTok UI Safe Zone overlay">📱 Safe Zone</button>
+            <button id="rs-idle-pulse" class="glass tb-btn active" title="Simulate 128 BPM audio pulse while paused">🌊 Idle Pulse</button>
+            <button id="rs-reset-pos" class="glass tb-btn" title="Reset dragged positions to defaults">↺ Reset Pos</button>
+            <span class="muted" style="font-size:.76em">Drag lyrics, visualizer, or cover directly on canvas</span>
+          </div>
+          <div id="rs-canvas-wrap" class="rs-canvas-wrap">
+            <canvas id="render-canvas" class="rs-canvas"></canvas>
+          </div>
+          <div class="rs-transport glass-inset">
+            <button id="rs-play" class="play-line" title="Play / Pause real-time audio FFT preview">▶</button>
+            <i id="rs-kick-led" class="rs-kick-led" title="Sub-bass kick envelope"></i>
+            <input id="rs-seek" type="range" min="0" max="1000" value="0" class="rs-seek" />
+            <span id="rs-clock" class="mono muted" style="padding:0;font-size:.78em;white-space:nowrap">0:00.00 / 0:00.00</span>
+            <button id="rs-mute" class="vp-vol-btn" title="Mute / Unmute">🔊</button>
+            <input id="rs-vol" type="range" min="0" max="1" step="0.05" value="1" class="vp-vol-slider" />
+          </div>
         </div>
       </div>
     </section>

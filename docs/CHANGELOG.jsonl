@@ -2,3 +2,4 @@
 {"ts":"2026-12-24T13:47:41-05:00","event":"feature","commit":"8b794b3","summary":"Bidirectional (forward + backward) CTC pass for echo/discrepancy triangulation"}
 {"ts":"2026-12-24T14:52:21-05:00","event":"fix","commit":"4761dcd","summary":"Migrated deprecated torchaudio.load calls to soundfile"}
 {"ts":"2026-12-24T15:01:54-05:00","event":"feature","commit":"f72b98c","summary":"Cross-OS CI matrix, auto-update launchers, uv sync/prune, and auto_heal"}
+{"ts":"2026-12-25T03:40:00-05:00","event":"feature","summary":"2027 Render Studio overhaul: real-time Web Audio FFT + Idle Pulse 60fps Retina compositor, 10 presets, 17 visualizers, 7 lyric styles, vinyl cover rig, Post-FX, audio DSP mastering, 1:1 hardware-encoded studio_render.py engine"}
