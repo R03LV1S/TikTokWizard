@@ -62,6 +62,10 @@ function show(target) {
   document.querySelectorAll("#dock button").forEach((b) => b.classList.toggle("active", b.dataset.target === target));
 }
 $("#dock").addEventListener("click", (e) => { const b = e.target.closest("button[data-target]"); if (b) show(b.dataset.target); });
+$("#dock-toggle").addEventListener("click", () => {
+  const hidden = document.body.classList.toggle("dock-hidden");
+  $("#dock-toggle").textContent = hidden ? "⌃" : "⌄";
+});
 document.addEventListener("keydown", (e) => {
   const btns = [...document.querySelectorAll("#dock button")];
   const n = Number(e.key);

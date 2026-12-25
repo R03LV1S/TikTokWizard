@@ -63,7 +63,15 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .dot.ok { background: #31d07c; } .dot.err { background: #ff4d4f; }
 
 /* Views */
-.views { position: fixed; top: 76px; left: 12px; right: 12px; bottom: 112px; }
+.views { position: fixed; top: 76px; left: 12px; right: 12px; bottom: 112px; transition: bottom .3s var(--ease); }
+body.dock-hidden .views { bottom: 26px; }
+.dock { transition: transform .3s var(--ease), opacity .25s; }
+body.dock-hidden .dock { transform: translate(-50%, 110px); opacity: 0; pointer-events: none; }
+.dock-toggle { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 7;
+  padding: 1px 16px; height: 20px; border-radius: 999px; cursor: pointer; color: var(--muted);
+  font-size: 13px; line-height: 1; display: grid; place-items: center; transition: bottom .3s var(--ease), color .15s; }
+.dock-toggle:hover { color: var(--accent-2); }
+body.dock-hidden .dock-toggle { bottom: 4px; }
 .panel { position: absolute; inset: 0; padding: 28px 32px; overflow: auto; opacity: 0;
   display: flex; flex-direction: column; align-items: center; text-align: center;
   transform: translateY(14px) scale(.985); pointer-events: none; transition: opacity .35s, transform .45s var(--ease); }
