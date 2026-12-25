@@ -184,7 +184,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
   const MAX_BANDS = 128;
   const smoothLevels = new Float32Array(MAX_BANDS);
   const peakLevels = new Float32Array(MAX_BANDS);
-  let bassLevel = 0, beatLevel = 0, prevBass = 0;
+  let bassLevel = 0, beatLevel = 0, prevBass = 0, avgBass = 0.25;
   let simTime = 0, lastTs = performance.now();
   let particles = [];
   let sparks = [];
@@ -274,6 +274,8 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       const src = ctxA.createMediaElementSource(audioEl);
       const analyser = ctxA.createAnalyser();
       analyser.fftSize = 2048;
+      analyser.minDecibels = -85;
+      analyser.maxDecibels = -15;
       analyser.smoothingTimeConstant = 0.2;
       src.connect(analyser);
       analyser.connect(ctxA.destination);
@@ -301,9 +303,17 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       let bSum = 0, bCnt = 0;
       for (let i = 0; i < data.length; i++) {
         const hz = i * binHz;
-        if (hz >= 30 && hz <= 125) { bSum += data[i] / 255; bCnt++; }
+        if (hz >= 30 && hz <= 140) { bSum += data[i] / 255; bCnt++; }
       }
-      bassLevel = bCnt ? Math.min(1, (bSum / bCnt) * 1.15 * sens) : 0;
+      const rawBass = bCnt ? (bSum / bCnt) : 0;
+      // Adaptive rolling baseline so both quiet & loud mastered MP3s punch hard on kicks
+      avgBass = avgBass * 0.94 + rawBass * 0.06;
+      const relKick = Math.max(0, (rawBass - avgBass * 0.92) / Math.max(0.06, avgBass));
+      bassLevel = Math.min(1, rawBass * 1.25 * sens);
+      const kickSpike = Math.min(1, relKick * 1.85 * sens + Math.max(0, rawBass - prevBass) * 6.5 * sens);
+      prevBass = rawBass;
+      beatLevel = Math.max(kickSpike, beatLevel * 0.80);
+
       for (let b = 0; b < nBands; b++) {
         const h0 = Math.exp(logLo + (logHi - logLo) * (b / nBands));
         const h1 = Math.exp(logLo + (logHi - logLo) * ((b + 1) / nBands));
@@ -311,9 +321,9 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         const i1 = Math.max(i0, Math.min(data.length - 1, Math.ceil(h1 / binHz)));
         let sum = 0;
         for (let k = i0; k <= i1; k++) sum += data[k];
-        const tilt = 0.72 + (b / nBands) * 0.62;
-        const val = Math.min(1, (sum / ((i1 - i0 + 1) * 255)) * tilt * sens * 1.15);
-        smoothLevels[b] = val > smoothLevels[b] ? smoothLevels[b] + (val - smoothLevels[b]) * 0.85 : smoothLevels[b] + (val - smoothLevels[b]) * decay;
+        const tilt = 0.72 + (b / nBands) * 0.65;
+        const val = Math.min(1, Math.pow(sum / ((i1 - i0 + 1) * 255), 0.92) * tilt * sens * 1.25);
+        smoothLevels[b] = val > smoothLevels[b] ? smoothLevels[b] + (val - smoothLevels[b]) * 0.88 : smoothLevels[b] + (val - smoothLevels[b]) * decay;
         peakLevels[b] = Math.max(smoothLevels[b], peakLevels[b] - dt * 0.38);
       }
     } else if (idlePulse) {
@@ -321,26 +331,23 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       const bpm = 128 / 60;
       const kickPhase = (simTime * bpm) % 1;
       const kick = Math.pow(Math.max(0, 1 - kickPhase * 3.8), 2.2);
-      bassLevel = 0.22 + kick * 0.72;
+      bassLevel = Math.min(1, (0.18 + kick * 0.78) * Math.min(1.5, sens));
       for (let b = 0; b < nBands; b++) {
         const p = b / nBands;
         const bassW = Math.exp(-p * 5.5) * kick * 0.92;
         const wave = 0.14 + 0.34 * Math.abs(Math.sin(simTime * 2.8 + b * 0.24) * Math.cos(simTime * 1.4 - b * 0.11));
-        const target = Math.min(1, (bassW + wave * (0.45 + 0.55 * sens)) * 0.9);
-        smoothLevels[b] = smoothLevels[b] + (target - smoothLevels[b]) * 0.28;
+        const target = Math.min(1, (bassW + wave * (0.45 + 0.55 * sens)) * 0.92);
+        smoothLevels[b] = smoothLevels[b] + (target - smoothLevels[b]) * 0.32;
         peakLevels[b] = Math.max(smoothLevels[b], peakLevels[b] - dt * 0.34);
       }
+      const diff = Math.max(0, bassLevel - prevBass);
+      prevBass = bassLevel;
+      beatLevel = Math.max(Math.min(1, diff * 4.5), beatLevel * 0.82);
+      if (kickPhase < 0.09) beatLevel = Math.max(beatLevel, 0.92);
     } else {
       bassLevel *= 0.88;
+      beatLevel *= 0.84;
       for (let b = 0; b < nBands; b++) { smoothLevels[b] *= 0.88; peakLevels[b] *= 0.92; }
-    }
-
-    const diff = Math.max(0, bassLevel - prevBass);
-    prevBass = bassLevel;
-    beatLevel = Math.max(Math.min(1, diff * 4.5), beatLevel * 0.84);
-    if (idlePulse && !playing) {
-      const kp = (simTime * (128 / 60)) % 1;
-      if (kp < 0.08) beatLevel = Math.max(beatLevel, 0.88);
     }
     const led = $("#rs-kick-led");
     if (led) {
@@ -391,7 +398,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       ? Math.min(1, t / durForZoom)
       : (0.5 - 0.5 * Math.cos((simTime / 14) * Math.PI * 2));
     const slowZoom = 1 + Math.max(0, num(bg.ken_burns, 1) - 1) * zoomProg;
-    const zoom = slowZoom + bassLevel * num(bg.beat_zoom, 0);
+    const zoom = slowZoom + (bassLevel * 0.45 + beatLevel * 0.85) * num(bg.beat_zoom, 0);
     const shake = beatLevel * num(bg.beat_shake, 0) * k;
     if (zoom > 1.001 || shake > 0.2) {
       ctx.translate(W / 2 + Math.sin(now * 0.04) * shake, H / 2 + Math.cos(now * 0.05) * shake);
@@ -513,7 +520,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       const ptSize = Math.max(0.2, num(pt.size, 1.0));
       const ptBeat = Math.max(0, num(pt.beat_pulse, 0.65));
       const spd = ptSpd * dt * 28;
-      const surge = 1 + beatLevel * ptBeat * 0.9;
+      const surge = 1 + beatLevel * ptBeat * 2.2;
       const pc1 = hexRgb(pt.color), pc2 = hexRgb(pt.color2);
       const cnt = Math.min(particles.length, ptCount);
 
@@ -951,8 +958,9 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       vg.addColorStop(0, "transparent"); vg.addColorStop(1, `rgba(0,0,0,${vig})`);
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     }
-    if (ov.beat_flash > 0.01 && beatLevel > 0.35) {
-      ctx.fillStyle = `rgba(255,255,255,${(beatLevel - 0.35) * ov.beat_flash * 0.7})`; ctx.fillRect(0, 0, W, H);
+    const bFlash = num(ov.beat_flash, 0);
+    if (bFlash > 0.005 && beatLevel > 0.18) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.65, (beatLevel - 0.18) * bFlash * 1.15)})`; ctx.fillRect(0, 0, W, H);
     }
     if (ov.scanlines > 0.01) {
       ctx.fillStyle = `rgba(0,0,0,${ov.scanlines * 0.4})`;
@@ -1100,8 +1108,8 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         + sliderRow("Brightness", "background.brightness", 0.2, 1.4, 0.02, (v) => `${Math.round(v * 100)}%`)
         + sliderRow("Saturation", "background.saturation", 0, 2, 0.05, (v) => `${Math.round(v * 100)}%`)
         + sliderRow("Slow Zoom", "background.ken_burns", 1, 1.4, 0.01, (v) => `${v.toFixed(2)}x`)
-        + sliderRow("Beat Zoom Pulse", "background.beat_zoom", 0, 0.15, 0.005, (v) => `${(v * 100).toFixed(1)}%`)
-        + sliderRow("Beat Camera Shake", "background.beat_shake", 0, 24, 1, (v) => `${v}px`)
+        + sliderRow("Beat Zoom Pulse", "background.beat_zoom", 0, 0.30, 0.005, (v) => `${(v * 100).toFixed(1)}%`)
+        + sliderRow("Beat Camera Shake", "background.beat_shake", 0, 48, 1, (v) => `${v}px`)
         + `</div>`;
       $("#rs-pick-bg")?.addEventListener("click", async () => {
         const p = await invoke?.("pick_media", { kind: "background" });
@@ -1151,7 +1159,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         + sliderRow("Center Y", "visualizer.y", 0.1, 1.0, 0.01, (v) => `${Math.round(v * 100)}%`)
         + sliderRow("Bloom Blur", "visualizer.glow", 0, 44, 1, (v) => `${v}px`)
         + sliderRow("Bloom Strength", "visualizer.glow_strength", 0, 2.5, 0.05, (v) => v.toFixed(2))
-        + sliderRow("Sensitivity", "visualizer.sensitivity", 0.3, 2.6, 0.05, (v) => `${v.toFixed(2)}x`)
+        + sliderRow("Sensitivity", "visualizer.sensitivity", 0.3, 4.0, 0.05, (v) => `${v.toFixed(2)}x`)
         + sliderRow("Smoothing", "visualizer.smoothing", 0, 0.92, 0.02, (v) => v.toFixed(2))
         + toggleRow("3D Floor Reflection", "visualizer.floor_reflection")
         + toggleRow("Wave Under-Fill", "visualizer.under_fill")
