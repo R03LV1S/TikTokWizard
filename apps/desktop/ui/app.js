@@ -202,7 +202,7 @@ if (listen) {
     if (out && $("#align-progress-wrap").style.display === "block") {
       out.textContent += `\n${msg}`;
       out.scrollTop = out.scrollHeight;
-      if (/UserWarning|FutureWarning|DeprecationWarning/i.test(msg)) {
+      if (/UserWarning|FutureWarning|DeprecationWarning| - WARNING - /i.test(msg)) {
         const wrap = $("#align-warn-wrap"), w = $("#align-warn"), btn = $("#btn-warn-action");
         wrap.style.display = "flex";
         w.style.background = "rgba(245, 165, 36, .16)";
