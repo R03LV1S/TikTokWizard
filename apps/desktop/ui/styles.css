@@ -135,6 +135,22 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
 .vp-word.sung { opacity: 1; color: #fff; }
 .vp-word.active { opacity: 1; color: var(--accent-2); transform: scale(1.14); text-shadow: 0 0 14px rgba(37,244,238,.8); }
 
+.align-steps { display: flex; justify-content: space-between; gap: 6px; }
+.align-steps span { flex: 1; padding: 5px 8px; border-radius: 999px; font-size: .76em; color: var(--muted);
+  background: rgba(0,0,0,.22); border: 1px solid var(--edge-dim); transition: .25s; }
+.align-steps span.done { color: #31d07c; border-color: rgba(49,208,124,.4); background: rgba(49,208,124,.1); }
+.align-steps span.active { color: var(--accent-2); border-color: var(--accent-2); background: rgba(37,244,238,.12); font-weight: 600; }
+.align-hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px;
+  padding: 8px 10px 8px 16px; border-radius: 999px; }
+.align-hud-stage { display: flex; align-items: center; gap: 8px; font-size: .86em; }
+.align-hud-stage b { font-weight: 600; }
+.pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2);
+  box-shadow: 0 0 10px var(--accent-2); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.75); } }
+.hud-stop { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; font-size: .8em; font-weight: 600;
+  color: #ff6b6b; background: rgba(255,77,79,.14); border: 1px solid rgba(255,77,79,.4); transition: .15s; }
+.hud-stop:hover { background: rgba(255,77,79,.28); }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Graceful degradation: WebKitGTK builds without backdrop-filter get an opaque tint */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

@@ -111,24 +111,32 @@ async function handleFiles(paths, skipSave = false) {
 
 $("#btn-edit-align").addEventListener("click", () => show("editor"));
 
-let alignPct = 0, alignLabel = "Starting…", alignStart = 0, alignTimer = null;
+let alignPct = 0, alignLabel = "Starting", alignStart = 0, alignTimer = null;
 function fmtTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 function setAlignProgress(pct, label) {
   alignPct = Math.max(alignPct, Math.min(100, pct));
-  if (label) alignLabel = label;
+  if (label) alignLabel = label.replace(/\.{3}|…/g, "").trim();
   $("#align-bar").style.width = `${alignPct}%`;
   $("#align-pct-num").textContent = `${Math.round(alignPct)}%`;
+  $("#align-stage-txt").textContent = alignLabel;
   const elapsed = alignStart ? (Date.now() - alignStart) / 1000 : 0;
   const est = alignPct >= 10 && alignPct < 100 ? ` · ~${fmtTime(elapsed * (100 - alignPct) / alignPct)} left` : "";
-  $("#align-pct").textContent = `${fmtTime(elapsed)} elapsed · ${alignLabel}${est}`;
+  $("#align-time").textContent = `${fmtTime(elapsed)} elapsed${est}`;
+  const steps = [...document.querySelectorAll("#align-steps span")];
+  steps.forEach((el, i) => {
+    const th = Number(el.dataset.step);
+    const nextTh = i + 1 < steps.length ? Number(steps[i + 1].dataset.step) : 100;
+    el.classList.toggle("done", alignPct >= nextTh);
+    el.classList.toggle("active", alignPct >= th && alignPct < nextTh);
+  });
 }
 
 $("#btn-cancel-align").addEventListener("click", async () => {
   if (!invoke) return;
-  $("#btn-cancel-align").textContent = "Stopping…";
+  $("#btn-cancel-align").textContent = "Stopping";
   await invoke("cancel_worker").catch(() => {});
 });
 
@@ -140,11 +148,10 @@ $("#btn-align").addEventListener("click", async () => {
   alignTimer = setInterval(() => setAlignProgress(alignPct, alignLabel), 1000);
   $("#align-warn-wrap").style.display = "none";
   $("#align-summary").style.display = "none";
-  $("#align-out").style.display = "block";
-  $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)...";
-  $("#btn-cancel-align").textContent = "Stop";
+  $("#align-out").textContent = "Running alignment (stem separation + dual-CTC)";
+  $("#btn-cancel-align").textContent = "⏹ Stop";
   $("#align-progress-wrap").style.display = "block";
-  setAlignProgress(2, "Initializing…");
+  setAlignProgress(2, "Initializing");
   try {
     const res = await invoke("run_alignment", {
       payload: {
@@ -170,13 +177,13 @@ $("#btn-align").addEventListener("click", async () => {
       + `<button id="btn-go-editor" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Open Sync Editor</button>`
       + `<button id="btn-go-render" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Go to Render</button></div>`;
     s.style.display = "block";
-    $("#align-out").style.display = "none";
     $("#btn-go-editor").onclick = () => show("editor");
     $("#btn-go-render").onclick = () => show("render");
     state.lines = res.lines || [];
     state.words = res.words || [];
     renderSyncEditor();
   } catch (e) {
+    $("#align-logs-wrap").open = true;
     $("#align-out").textContent = `Error: ${e}`;
   } finally {
     clearInterval(alignTimer);
@@ -502,11 +509,11 @@ if (listen) {
           btn.onclick = () => $("#btn-align").click();
         };
       }
-      if (/stem separation/i.test(msg)) setAlignProgress(10, "Separating vocal stems…");
-      else if (/whisper|transcrib/i.test(msg)) setAlignProgress(45, "Transcribing vocals…");
-      else if (/ctc|viterbi|align/i.test(msg)) setAlignProgress(70, "Running dual-CTC alignment…");
-      else if (/consensus|bidirectional/i.test(msg)) setAlignProgress(85, "Triangulating consensus…");
-      else if (/export|karaoke\.ass|manifest/i.test(msg)) setAlignProgress(95, "Writing subtitles & manifest…");
+      if (/stem separation/i.test(msg)) setAlignProgress(10, "Separating vocal stems");
+      else if (/whisper|transcrib/i.test(msg)) setAlignProgress(45, "Transcribing vocals");
+      else if (/ctc|viterbi|align/i.test(msg)) setAlignProgress(70, "Running dual-CTC alignment");
+      else if (/consensus|bidirectional/i.test(msg)) setAlignProgress(85, "Triangulating consensus");
+      else if (/export|karaoke\.ass|manifest/i.test(msg)) setAlignProgress(95, "Writing subtitles & manifest");
       const m = msg.match(/\b(\d{1,3})%/);
       if (m) setAlignProgress(Math.max(alignPct, Math.min(95, Number(m[1]))), msg.trim().slice(0, 60));
     }
