@@ -204,13 +204,38 @@ function stopPreview() {
   cancelAnimationFrame(previewRaf);
   wordChips.forEach((c) => c.el.classList.remove("playing"));
 }
+let lastScrolledRow = null;
 function startPlaybackLoop(audioEl) {
   cancelAnimationFrame(previewRaf);
   const tick = () => {
     const t = audioEl.currentTime;
     $("#sync-clock").textContent = `${fmtClock(t)} / ${fmtClock(audioEl.duration || 0)}`;
+    let activeLine = null;
     for (const c of wordChips) {
-      c.el.classList.toggle("playing", t >= c.s && t <= c.e);
+      const hit = t >= c.s && t <= c.e;
+      c.el.classList.toggle("playing", hit);
+      if (hit) {
+        activeLine = c.line;
+        const row = c.el.closest(".word-line");
+        if (row && row !== lastScrolledRow) {
+          lastScrolledRow = row;
+          row.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        }
+      }
+    }
+    const vp = $("#vp-line");
+    if (vp && $("#video-preview").style.display !== "none") {
+      if (!activeLine) activeLine = (state.lines || []).find((l) => t >= (l.start_sec ?? 0) && t <= (l.end_sec ?? 0));
+      if (activeLine) {
+        const ws = activeLine.words?.length ? activeLine.words : [{ text: activeLine.text || "", start_sec: activeLine.start_sec ?? 0, end_sec: activeLine.end_sec ?? 0 }];
+        vp.innerHTML = ws.map((w) => {
+          const s = w.start_sec ?? 0, e = w.end_sec ?? s + 0.1;
+          const cls = t >= s && t <= e ? "vp-word active" : (t > e ? "vp-word sung" : "vp-word");
+          return `<span class="${cls}">${w.text || w.word || ""}</span>`;
+        }).join(" ");
+      } else {
+        vp.innerHTML = `<span class="muted" style="font-size:.85rem">♪</span>`;
+      }
     }
     if (previewEnd !== null && t >= previewEnd) { stopPreview(); return; }
     if (!audioEl.paused) previewRaf = requestAnimationFrame(tick);
@@ -223,20 +248,46 @@ function playLinePreview(line) {
   if (!audioEl || !audioEl.src) return;
   const start = Math.max(0, (line.start_sec ?? 0) - 0.5);
   previewEnd = (line.end_sec ?? start + 1) + 0.5;
+  lastScrolledRow = null;
   audioEl.currentTime = start;
   audioEl.play().catch(() => {});
   startPlaybackLoop(audioEl);
 }
+function seekDelta(delta) {
+  loadSyncAudio();
+  const audioEl = $("#sync-audio");
+  if (!audioEl || !audioEl.src) return;
+  previewEnd = null;
+  audioEl.currentTime = Math.max(0, Math.min(audioEl.duration || 1e9, (audioEl.currentTime || 0) + delta));
+  $("#sync-clock").textContent = `${fmtClock(audioEl.currentTime)} / ${fmtClock(audioEl.duration || 0)}`;
+}
+$("#btn-rw5").addEventListener("click", () => seekDelta(-5));
+$("#btn-ff5").addEventListener("click", () => seekDelta(5));
 $("#btn-play-full").addEventListener("click", () => {
   loadSyncAudio();
   const audioEl = $("#sync-audio");
   if (!audioEl || !audioEl.src) return;
   previewEnd = null;
-  audioEl.currentTime = 0;
-  audioEl.play().catch(() => {});
+  lastScrolledRow = null;
+  if (audioEl.paused && audioEl.currentTime > 0 && audioEl.currentTime < (audioEl.duration || 1e9) - 0.5) {
+    audioEl.play().catch(() => {});
+  } else {
+    audioEl.currentTime = 0;
+    audioEl.play().catch(() => {});
+  }
   startPlaybackLoop(audioEl);
 });
 $("#btn-stop-preview").addEventListener("click", stopPreview);
+$("#btn-mode-basic").addEventListener("click", () => {
+  $("#btn-mode-basic").classList.add("active");
+  $("#btn-mode-adv").classList.remove("active");
+  $("#video-preview").style.display = "none";
+});
+$("#btn-mode-adv").addEventListener("click", () => {
+  $("#btn-mode-adv").classList.add("active");
+  $("#btn-mode-basic").classList.remove("active");
+  $("#video-preview").style.display = "flex";
+});
 
 function renderSyncEditor() {
   loadSyncAudio();
@@ -273,7 +324,7 @@ function renderSyncEditor() {
       chip.className = "word-chip" + (selectedTarget === w ? " selected" : "");
       chip.innerHTML = `${w.text || w.word || ""}<small>${(w.start_sec ?? 0).toFixed(2)}</small>`;
       chip.onclick = () => selectWord(w, line);
-      wordChips.push({ el: chip, s: w.start_sec ?? 0, e: w.end_sec ?? (w.start_sec ?? 0) + 0.1 });
+      wordChips.push({ el: chip, s: w.start_sec ?? 0, e: w.end_sec ?? (w.start_sec ?? 0) + 0.1, line });
       row.appendChild(chip);
     });
     host.appendChild(row);

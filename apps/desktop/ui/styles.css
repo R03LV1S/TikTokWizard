@@ -121,6 +121,20 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
   color: #fff; box-shadow: 0 0 12px rgba(37, 244, 238, .45); transform: scale(1.06); }
 .word-chip small { font-size: .72em; color: var(--muted); margin-left: 4px; }
 
+.mode-pill { all: unset; cursor: pointer; padding: 4px 10px; border-radius: 999px; font-size: .78em; color: var(--muted); transition: .15s; }
+.mode-pill.active { background: var(--glass-strong); color: var(--text); font-weight: 600; }
+.editor-stage { display: flex; gap: 14px; margin-top: 12px; width: 100%; max-width: 1080px !important; align-items: stretch; }
+.video-preview { width: 240px; min-height: 420px; max-height: 46vh; aspect-ratio: 9 / 16; flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 18px;
+  background: radial-gradient(circle at 30% 20%, rgba(255,45,111,.25), transparent 55%),
+              radial-gradient(circle at 75% 80%, rgba(37,244,238,.22), transparent 55%), #06060b;
+  border: 1px solid var(--edge); border-radius: 20px; overflow: hidden; }
+.vp-badge { position: absolute; top: 10px; font-size: 10px; letter-spacing: .1em; color: var(--muted); }
+.vp-line { font-size: 1.25rem; font-weight: 800; line-height: 1.35; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+.vp-word { display: inline-block; margin: 0 3px; transition: transform .1s, color .1s; opacity: .75; }
+.vp-word.sung { opacity: 1; color: #fff; }
+.vp-word.active { opacity: 1; color: var(--accent-2); transform: scale(1.14); text-shadow: 0 0 14px rgba(37,244,238,.8); }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Graceful degradation: WebKitGTK builds without backdrop-filter get an opaque tint */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
