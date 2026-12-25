@@ -34,6 +34,8 @@ fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<
     cmd.args(["-m", "tw_worker"])
         .env("PYTHONPATH", "workers/py")
         .env("PYTHONUNBUFFERED", "1")
+        .env("PYTHONUTF8", "1")
+        .env("PYTHONIOENCODING", "utf-8")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -54,9 +56,14 @@ fn call_worker(app: Option<&AppHandle>, method: &str, payload: Value) -> Result<
     let _ = std::fs::create_dir_all(log_path.parent().unwrap());
     let mut log_file = std::fs::OpenOptions::new().create(true).append(true).open(&log_path).ok();
     let log_thread = std::thread::spawn(move || {
-        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+        let mut reader = BufReader::new(stderr);
+        let mut buf = Vec::new();
+        while reader.read_until(b'\n', &mut buf).unwrap_or(0) > 0 {
+            let line = String::from_utf8_lossy(&buf).trim_end_matches(['\r', '\n']).to_string();
+            buf.clear();
             if let Some(ref mut f) = log_file {
                 let _ = writeln!(f, "{line}");
+                let _ = f.flush();
             }
             if let Some(ref h) = app_clone {
                 let _ = h.emit("worker://log", &line);
