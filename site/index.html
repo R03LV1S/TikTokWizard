@@ -154,14 +154,15 @@
       <h1>Turn any song into a<br /><span class="grad">TikTok-ready lyric video</span></h1>
       <p class="sub">AI aligns every lyric word to the beat, a visual editor lets you nail the timing, and the render studio produces a polished 9:16 video — all free, open source, and running fully on your own machine.</p>
       <div class="cta">
-        <a class="btn btn-primary" href="#install">⚡ Get started</a>
+        <a class="btn btn-primary" href="https://github.com/R03LV1S/TikTokWizard/archive/refs/heads/main.zip">⬇ Download ZIP (No Git Needed)</a>
+        <a class="btn btn-glass" href="#install">Step-by-step install</a>
         <a class="btn btn-glass" href="https://github.com/R03LV1S/TikTokWizard">View source on GitHub</a>
       </div>
       <div class="badges">
         <span class="pill">Windows · macOS · Linux</span>
         <span class="pill">100% local &amp; offline</span>
         <span class="pill">Free · MIT license</span>
-        <span class="pill">No uploads, no accounts</span>
+        <span class="pill">No uploads, no accounts, no watermarks</span>
       </div>
     </div>
 
@@ -170,12 +171,12 @@
       <h2>Everything between a song and a viral clip</h2>
       <p class="section-sub">A complete production pipeline in one desktop app — no cloud credits, no subscriptions, no watermarks.</p>
       <div class="grid">
-        <div class="card"><span class="ico">🎯</span><h3>Auto Word Alignment</h3><p>Stem separation (BS-Roformer) + Whisper + dual-CTC consensus triangulates word-level timestamps with millisecond accuracy. Runs on GPU or CPU.</p></div>
-        <div class="card"><span class="ico">✏️</span><h3>Visual Sync Editor</h3><p>Drag word bubbles on a zoomable timeline, nudge ±10/50&nbsp;ms, play at half speed, and auto-snap lines acoustically to the vocal stem.</p></div>
-        <div class="card"><span class="ico">🎬</span><h3>Render Studio</h3><p>Real-time FFT-reactive preview with 10 presets, 17 visualizers, 7 lyric styles, particles, backdrops, and Post-FX. Exports hardware-encoded 9:16 MP4.</p></div>
-        <div class="card"><span class="ico">📱</span><h3>TikTok-Ready Output</h3><p>True 9:16 vertical canvas with a TikTok UI safe-zone overlay, so lyrics and covers never hide behind the app's interface.</p></div>
-        <div class="card"><span class="ico">🎙️</span><h3>AI Narration</h3><p>F5-TTS voice generation for intros, outros, and voice-over — with an offline system-voice fallback on Windows.</p></div>
-        <div class="card"><span class="ico">🔒</span><h3>Private by Design</h3><p>Your audio never leaves your computer. Models download once; after that the whole pipeline works offline.</p></div>
+        <div class="card"><span class="ico">🎯</span><h3>Auto Word Alignment</h3><p>BS-Roformer vocal stem separation, Whisper large-v3, and bidirectional dual-CTC consensus triangulate word-level timestamps to the millisecond. Self-healing GPU stack supports Intel Arc XPU, NVIDIA CUDA, and Apple Silicon.</p></div>
+        <div class="card"><span class="ico">✏️</span><h3>Visual Sync Editor</h3><p>Drag word bubbles on a zoomable, scrubbable timeline, split words across lines, nudge ±10/50&nbsp;ms, play at 0.5× speed, and re-snap lines acoustically to the vocal stem with confidence scoring.</p></div>
+        <div class="card"><span class="ico">🎬</span><h3>2027 Render Studio</h3><p>Real-time Web Audio FFT preview with 10 presets, 17 visualizers, Slow Zoom, multi-pass Bloom, custom Word &amp; Letter spacing, two-pass Z-order lyrics, 3D Lightspeed &amp; Driving-in-Snow particles, and hardware-encoded 9:16 MP4 export.</p></div>
+        <div class="card"><span class="ico">💥</span><h3>Adaptive Beat Reactivity</h3><p>Rolling-baseline kick onset detection punches hard on both quiet and brick-wall mastered MP3s — driving camera zoom, shake, beat flash, particle surges, and visualizer spikes with full 0%–400% sensitivity control.</p></div>
+        <div class="card"><span class="ico">🎙️</span><h3>AI Narration Studio</h3><p>Generate intros, outros, and voice-overs with F5-TTS voice cloning — plus a zero-setup offline Windows SAPI fallback that works out of the box.</p></div>
+        <div class="card"><span class="ico">🔒</span><h3>Private &amp; Local by Design</h3><p>Your audio and lyrics never leave your computer. AI models cache once locally; after that the entire pipeline runs offline with zero cloud credits or subscriptions.</p></div>
       </div>
     </section>
 
@@ -193,41 +194,37 @@
     </section>
 
     <section id="install">
-      <div class="kicker">Install</div>
-      <h2>Two minutes to your first video</h2>
-      <p class="section-sub">Clone the repo and run the launcher — it installs the AI environment, builds the app, and self-updates on every launch.</p>
+      <div class="kicker">Easy Install (No Git Needed)</div>
+      <h2>Three clicks to your first video</h2>
+      <p class="section-sub">No command line required. Download the ZIP, unzip it, and run the launcher — it handles the environment, GPU setup, and build for you.</p>
+      <div class="steps" style="margin-bottom:36px">
+        <div class="step"><h3>Download ZIP</h3><p>Click <a href="https://github.com/R03LV1S/TikTokWizard/archive/refs/heads/main.zip" style="color:var(--accent)">Download TikTok Wizard (ZIP)</a> to save <b>TikTokWizard-main.zip</b>.</p></div>
+        <div class="step"><h3>Unzip Folder</h3><p>Open Downloads, right-click the ZIP, choose <b>Extract All...</b> → <b>Extract</b>, and open <b>TikTokWizard-main</b>.</p></div>
+        <div class="step"><h3>Launch App</h3><p>Windows: double-click <b>Start TikTok Wizard.bat</b>. macOS/Linux: run <b>sh run.sh</b>. Click <b>More info → Run anyway</b> if Windows asks.</p></div>
+      </div>
       <div class="install">
         <div class="term">
-          <div class="bar"><i></i><i></i><i></i>Windows</div>
-          <pre><span class="c"># 1. Install prerequisites (one-time)</span>
-<span class="c">#    Git: git-scm.com · Rust: rustup.rs</span>
-<span class="c">#    uv:  see below · FFmpeg: winget install ffmpeg</span>
-
-<span class="c"># 2. Clone &amp; launch</span>
+          <div class="bar"><i></i><i></i><i></i>Optional · Developers (Git · Windows)</div>
+          <pre><span class="c"># Auto-updates on every launch</span>
 <span class="g">git clone</span> https://github.com/R03LV1S/TikTokWizard.git
 <span class="g">cd</span> TikTokWizard
 .<span class="g">\Start</span> TikTok Wizard.bat</pre>
         </div>
         <div class="term">
-          <div class="bar"><i></i><i></i><i></i>macOS / Linux</div>
-          <pre><span class="c"># 1. Install prerequisites (one-time)</span>
-<span class="c">#    Git · Rust (rustup.rs) · FFmpeg</span>
+          <div class="bar"><i></i><i></i><i></i>Optional · Developers (Git · macOS / Linux)</div>
+          <pre><span class="c"># Install uv if missing, then clone &amp; launch</span>
 <span class="g">curl</span> -LsSf https://astral.sh/uv/install.sh | sh
-
-<span class="c"># 2. Clone &amp; launch</span>
 <span class="g">git clone</span> https://github.com/R03LV1S/TikTokWizard.git
-<span class="g">cd</span> TikTokWizard
-<span class="g">sh</span> run.sh</pre>
+<span class="g">cd</span> TikTokWizard &amp;&amp; <span class="g">sh</span> run.sh</pre>
         </div>
       </div>
       <div class="req">
-        <h3>Requirements</h3>
+        <h3>Requirements (one-time if prompted)</h3>
         <ul>
-          <li><b>Git</b> — <a href="https://git-scm.com/downloads">git-scm.com/downloads</a></li>
-          <li><b>Rust</b> — <a href="https://rustup.rs">rustup.rs</a></li>
+          <li><b>Rust</b> — <a href="https://rustup.rs">rustup.rs</a> (builds desktop app)</li>
           <li><b>uv</b> (Python 3.11 manager) — <a href="https://docs.astral.sh/uv/">docs.astral.sh/uv</a></li>
-          <li><b>FFmpeg</b> — for video export</li>
-          <li><b>GPU (optional)</b> — NVIDIA, Intel Arc, or Apple Silicon for fast alignment; CPU works too</li>
+          <li><b>FFmpeg</b> — for hardware-accelerated MP4 export</li>
+          <li><b>GPU (optional)</b> — Intel Arc, NVIDIA, or Apple Silicon for fast alignment; CPU works too</li>
         </ul>
       </div>
     </section>
