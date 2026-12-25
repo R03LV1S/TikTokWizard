@@ -453,7 +453,7 @@ $("#btn-toggle-vp").addEventListener("click", () => {
   const vp = $("#video-preview");
   vp.style.display = vp.style.display === "none" ? "flex" : "none";
 });
-const seekTimelineAt = (ev) => {
+const seekTimelineAt = (ev, playAfter = true) => {
   if (!tlLine || tlWinEnd <= tlWinStart) return;
   loadSyncAudio();
   const audioEl = $("#sync-audio");
@@ -463,12 +463,30 @@ const seekTimelineAt = (ev) => {
   const t = tlWinStart + ratio * (tlWinEnd - tlWinStart);
   previewEnd = null;
   audioEl.currentTime = t;
-  audioEl.play().catch(() => {});
-  startPlaybackLoop(audioEl);
+  const ph = $("#tl-playhead");
+  if (ph) ph.style.left = `${ratio * 100}%`;
+  $("#sync-clock").textContent = `${fmtClock(t)} / ${fmtClock(audioEl.duration || 0)}`;
+  if ($("#vp-sec")) $("#vp-sec").textContent = `${t.toFixed(2)}s`;
+  if (playAfter) {
+    audioEl.play().catch(() => {});
+    startPlaybackLoop(audioEl);
+  }
 };
-$("#drag-timeline").addEventListener("click", seekTimelineAt);
+const startScrub = (ev) => {
+  if (ev.target.closest(".tl-bubble")) return;
+  seekTimelineAt(ev, false);
+  const onMove = (m) => seekTimelineAt(m, false);
+  const onUp = (u) => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    seekTimelineAt(u, true);
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+};
+$("#drag-timeline").addEventListener("mousedown", startScrub);
 $("#tl-ruler").style.cursor = "pointer";
-$("#tl-ruler").addEventListener("click", seekTimelineAt);
+$("#tl-ruler").addEventListener("mousedown", startScrub);
 
 let draggedWord = null;
 function reindexLines() {
