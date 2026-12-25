@@ -113,7 +113,12 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
 .word-chip { all: unset; cursor: pointer; padding: 4px 9px; border-radius: 999px; font-size: .88em;
   background: var(--glass); border: 1px solid var(--edge-dim); transition: .15s; }
 .word-chip:hover { border-color: var(--accent-2); background: var(--glass-strong); }
+.play-line { all: unset; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; background: var(--glass); border: 1px solid var(--edge-dim); color: var(--accent-2); transition: .15s; }
+.play-line:hover { background: var(--glass-strong); border-color: var(--accent-2); transform: scale(1.1); }
 .word-chip.selected { border-color: var(--accent); background: rgba(255, 45, 111, .22); }
+.word-chip.playing { border-color: var(--accent-2); background: linear-gradient(135deg, rgba(255,45,111,.45), rgba(37,244,238,.45));
+  color: #fff; box-shadow: 0 0 12px rgba(37, 244, 238, .45); transform: scale(1.06); }
 .word-chip small { font-size: .72em; color: var(--muted); margin-left: 4px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

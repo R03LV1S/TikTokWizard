@@ -1,6 +1,7 @@
 // UI shell: view routing + Tauri bindings. Degrades gracefully in a plain browser (no __TAURI__).
 const $ = (s, r = document) => r.querySelector(s);
 const invoke = window.__TAURI__?.core?.invoke;
+const convertFileSrc = window.__TAURI__?.core?.convertFileSrc;
 const listen = window.__TAURI__?.event?.listen;
 
 const state = { audio: null, lyrics: null, ass: null, jobId: null, projects: [] };
@@ -183,8 +184,50 @@ $("#btn-align").addEventListener("click", async () => {
   }
 });
 
-let selectedTarget = null;
+let selectedTarget = null, previewEnd = null, previewRaf = null, wordChips = [];
+function fmtClock(sec) {
+  const s = Math.max(0, Number(sec) || 0);
+  const m = Math.floor(s / 60);
+  return `${m}:${(s % 60).toFixed(2).padStart(5, "0")}`;
+}
+function loadSyncAudio() {
+  const audioEl = $("#sync-audio");
+  const srcPath = state.audio || state.audioBackup;
+  if (!audioEl || !srcPath || !convertFileSrc) return;
+  const url = convertFileSrc(srcPath);
+  if (audioEl.src !== url) audioEl.src = url;
+}
+function stopPreview() {
+  const audioEl = $("#sync-audio");
+  if (audioEl) audioEl.pause();
+  previewEnd = null;
+  cancelAnimationFrame(previewRaf);
+  wordChips.forEach((c) => c.el.classList.remove("playing"));
+}
+function playLinePreview(line) {
+  loadSyncAudio();
+  const audioEl = $("#sync-audio");
+  if (!audioEl || !audioEl.src) return;
+  const start = Math.max(0, (line.start_sec ?? 0) - 0.5);
+  previewEnd = (line.end_sec ?? start + 1) + 0.5;
+  audioEl.currentTime = start;
+  audioEl.play().catch(() => {});
+  cancelAnimationFrame(previewRaf);
+  const tick = () => {
+    const t = audioEl.currentTime;
+    $("#sync-clock").textContent = `${fmtClock(t)} / ${fmtClock(audioEl.duration || 0)}`;
+    for (const c of wordChips) {
+      c.el.classList.toggle("playing", t >= c.s && t <= c.e);
+    }
+    if (previewEnd !== null && t >= previewEnd) { stopPreview(); return; }
+    if (!audioEl.paused) previewRaf = requestAnimationFrame(tick);
+  };
+  previewRaf = requestAnimationFrame(tick);
+}
+$("#btn-stop-preview").addEventListener("click", stopPreview);
+
 function renderSyncEditor() {
+  loadSyncAudio();
   const host = $("#editor-lines");
   const lines = state.lines || [];
   if (!lines.length) { host.textContent = "Run alignment first."; return; }
@@ -195,10 +238,17 @@ function renderSyncEditor() {
     byLine.get(li).push(w);
   }
   host.innerHTML = "";
+  wordChips = [];
   lines.forEach((line, idx) => {
     if (!Array.isArray(line.words) || !line.words.length) line.words = byLine.get(idx) || [];
     const row = document.createElement("div");
     row.className = "word-line";
+    const playBtn = document.createElement("button");
+    playBtn.className = "play-line";
+    playBtn.title = "Preview sentence (±0.5s buffer)";
+    playBtn.textContent = "▶";
+    playBtn.onclick = () => playLinePreview(line);
+    row.appendChild(playBtn);
     const ts = document.createElement("button");
     ts.className = "word-ts" + (selectedTarget === line ? " selected" : "");
     ts.title = "Click to edit entire line";
@@ -211,6 +261,7 @@ function renderSyncEditor() {
       chip.className = "word-chip" + (selectedTarget === w ? " selected" : "");
       chip.innerHTML = `${w.text || w.word || ""}<small>${(w.start_sec ?? 0).toFixed(2)}</small>`;
       chip.onclick = () => selectWord(w, line);
+      wordChips.push({ el: chip, s: w.start_sec ?? 0, e: w.end_sec ?? (w.start_sec ?? 0) + 0.1 });
       row.appendChild(chip);
     });
     host.appendChild(row);
@@ -225,10 +276,15 @@ function bindInspector(textVal, startVal, endVal, onApply) {
   $("#wi-text").onchange = onApply;
   $("#wi-start").onchange = onApply;
   $("#wi-end").onchange = onApply;
-  $("#wi-s-minus").onclick = () => { $("#wi-start").value = Math.max(0, (Number($("#wi-start").value) || 0) - 0.05).toFixed(2); onApply(); };
-  $("#wi-s-plus").onclick = () => { $("#wi-start").value = ((Number($("#wi-start").value) || 0) + 0.05).toFixed(2); onApply(); };
-  $("#wi-e-minus").onclick = () => { $("#wi-end").value = Math.max(0.03, (Number($("#wi-end").value) || 0) - 0.05).toFixed(2); onApply(); };
-  $("#wi-e-plus").onclick = () => { $("#wi-end").value = ((Number($("#wi-end").value) || 0) + 0.05).toFixed(2); onApply(); };
+  const nudge = (id, delta, minVal) => () => { $(id).value = Math.max(minVal, (Number($(id).value) || 0) + delta).toFixed(2); onApply(); };
+  $("#wi-s-m50").onclick = nudge("#wi-start", -0.05, 0);
+  $("#wi-s-m10").onclick = nudge("#wi-start", -0.01, 0);
+  $("#wi-s-p10").onclick = nudge("#wi-start", 0.01, 0);
+  $("#wi-s-p50").onclick = nudge("#wi-start", 0.05, 0);
+  $("#wi-e-m50").onclick = nudge("#wi-end", -0.05, 0.03);
+  $("#wi-e-m10").onclick = nudge("#wi-end", -0.01, 0.03);
+  $("#wi-e-p10").onclick = nudge("#wi-end", 0.01, 0.03);
+  $("#wi-e-p50").onclick = nudge("#wi-end", 0.05, 0.03);
 }
 
 function selectLine(line) {
