@@ -692,11 +692,11 @@ function selectWord(w, line) {
         line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
       }
       const sign = res.delta_conf >= 0 ? "+" : "";
-      $("#editor-status").textContent = `✨ Snapped "${res.word}" → ${res.start_sec.toFixed(2)}–${res.end_sec.toFixed(2)}s (conf ${res.old_conf} → ${res.new_conf}, ${sign}${res.delta_conf})`;
+      setEditorStatus(`✨ Snapped "${res.word}" → ${res.start_sec.toFixed(2)}–${res.end_sec.toFixed(2)}s (conf ${res.old_conf} → ${res.new_conf}, ${sign}${res.delta_conf})`);
       renderSyncEditor();
       renderDragTimeline(line);
     } catch (e) {
-      $("#editor-status").textContent = `Snap error: ${e}`;
+      setEditorStatus(`Snap error: ${e}`);
     } finally {
       btn.textContent = "✨ Auto-Snap";
     }
@@ -704,12 +704,19 @@ function selectWord(w, line) {
   renderSyncEditor();
 }
 
+let editorStatusTimer = null;
+function setEditorStatus(msg) {
+  $("#editor-status").textContent = msg;
+  clearTimeout(editorStatusTimer);
+  if (msg) editorStatusTimer = setTimeout(() => { $("#editor-status").textContent = ""; }, 5000);
+}
+
 $("#btn-save-editor").addEventListener("click", async () => {
-  if (!invoke || !state.ass || !state.lines?.length) { $("#editor-status").textContent = "Run alignment first."; return; }
+  if (!invoke || !state.ass || !state.lines?.length) { setEditorStatus("Run alignment first."); return; }
   try {
     const res = await invoke("save_editor", { payload: { ass_path: state.ass, lines: state.lines } });
-    $("#editor-status").textContent = `✅ Saved ${res.line_count} lines to ${baseName(res.ass_path)}`;
-  } catch (e) { $("#editor-status").textContent = `Error: ${e}`; }
+    setEditorStatus(`✅ Saved ${res.line_count} lines to ${baseName(res.ass_path)}`);
+  } catch (e) { setEditorStatus(`Error: ${e}`); }
 });
 
 $("#btn-render").addEventListener("click", async () => {
