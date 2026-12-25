@@ -207,7 +207,9 @@ if (listen) {
         wrap.style.display = "flex";
         w.style.background = "rgba(245, 165, 36, .16)";
         w.style.color = "#f5a524";
-        w.textContent = "⚠ Harmless library warning (safe to ignore)";
+        w.textContent = /MPEG_LAYER_III/i.test(msg)
+          ? "⚠ Normal for MP3: compressed audio has no bit depth, outputting standard 16-bit WAV stems."
+          : "⚠ Harmless library warning (safe to ignore)";
         btn.textContent = "Dismiss";
         btn.onclick = () => { wrap.style.display = "none"; };
       } else if (/Traceback|CRITICAL|Error:/i.test(msg)) {
