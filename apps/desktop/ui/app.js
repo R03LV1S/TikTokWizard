@@ -244,6 +244,11 @@ function startPlaybackLoop(audioEl) {
         vp.innerHTML = `<span class="muted" style="font-size:.85rem">♪</span>`;
       }
     }
+    const ph = $("#tl-playhead");
+    if (ph && tlLine && tlWinEnd > tlWinStart) {
+      const pct = ((t - tlWinStart) / (tlWinEnd - tlWinStart)) * 100;
+      ph.style.left = pct >= 0 && pct <= 100 ? `${pct}%` : "-4px";
+    }
     if (previewEnd !== null && t >= previewEnd) { stopPreview(); return; }
     if (!audioEl.paused) previewRaf = requestAnimationFrame(tick);
   };
@@ -310,15 +315,82 @@ $("#btn-stop-preview").addEventListener("click", () => {
   const audioEl = $("#sync-audio");
   if (audioEl) { audioEl.currentTime = 0; $("#sync-clock").textContent = `0:00.00 / ${fmtClock(audioEl.duration || 0)}`; }
 });
+let tlLine = null, tlWinStart = 0, tlWinEnd = 1;
+function renderDragTimeline(line) {
+  const wrap = $("#drag-timeline-wrap"), track = $("#drag-timeline");
+  const advOn = $("#video-preview").style.display !== "none";
+  if (!advOn || !line || !line.words?.length) { wrap.style.display = "none"; return; }
+  tlLine = line;
+  wrap.style.display = "block";
+  const lStart = Math.min(...line.words.map((w) => w.start_sec ?? 0));
+  const lEnd = Math.max(...line.words.map((w) => w.end_sec ?? lStart + 0.2));
+  tlWinStart = Math.max(0, lStart - 0.5);
+  tlWinEnd = Math.max(tlWinStart + 1.0, lEnd + 0.5);
+  const span = tlWinEnd - tlWinStart;
+  $("#tl-range").textContent = `${tlWinStart.toFixed(2)}s – ${tlWinEnd.toFixed(2)}s`;
+  track.querySelectorAll(".tl-bubble").forEach((b) => b.remove());
+
+  line.words.forEach((w) => {
+    const b = document.createElement("div");
+    b.className = "tl-bubble" + (selectedTarget === w ? " selected" : "");
+    const leftPct = ((w.start_sec - tlWinStart) / span) * 100;
+    const widthPct = Math.max(2, ((w.end_sec - w.start_sec) / span) * 100);
+    b.style.left = `${leftPct}%`;
+    b.style.width = `${widthPct}%`;
+    b.innerHTML = `<span class="tl-handle left"></span>${w.text || w.word || ""}<span class="tl-handle right"></span>`;
+
+    const startDrag = (mode) => (ev) => {
+      ev.stopPropagation();
+      const rect = track.getBoundingClientRect();
+      const x0 = ev.clientX, s0 = w.start_sec, e0 = w.end_sec;
+      const onMove = (m) => {
+        const dt = ((m.clientX - x0) / rect.width) * span;
+        if (mode === "move") {
+          const dur = e0 - s0;
+          w.start_sec = Math.max(0, Number((s0 + dt).toFixed(2)));
+          w.end_sec = Number((w.start_sec + dur).toFixed(2));
+        } else if (mode === "left") {
+          w.start_sec = Math.max(0, Math.min(e0 - 0.04, Number((s0 + dt).toFixed(2))));
+        } else if (mode === "right") {
+          w.end_sec = Math.max(s0 + 0.04, Number((e0 + dt).toFixed(2)));
+        }
+        line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
+        line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
+        b.style.left = `${((w.start_sec - tlWinStart) / span) * 100}%`;
+        b.style.width = `${Math.max(2, ((w.end_sec - w.start_sec) / span) * 100)}%`;
+        if (selectedTarget === w) {
+          $("#wi-start").value = w.start_sec.toFixed(2);
+          $("#wi-end").value = w.end_sec.toFixed(2);
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+        renderSyncEditor();
+        renderDragTimeline(line);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    };
+    b.addEventListener("mousedown", startDrag("move"));
+    b.querySelector(".tl-handle.left").addEventListener("mousedown", startDrag("left"));
+    b.querySelector(".tl-handle.right").addEventListener("mousedown", startDrag("right"));
+    b.addEventListener("click", (e) => { e.stopPropagation(); selectWord(w, line); });
+    track.appendChild(b);
+  });
+}
+
 $("#btn-mode-basic").addEventListener("click", () => {
   $("#btn-mode-basic").classList.add("active");
   $("#btn-mode-adv").classList.remove("active");
   $("#video-preview").style.display = "none";
+  $("#drag-timeline-wrap").style.display = "none";
 });
 $("#btn-mode-adv").addEventListener("click", () => {
   $("#btn-mode-adv").classList.add("active");
   $("#btn-mode-basic").classList.remove("active");
   $("#video-preview").style.display = "flex";
+  if (tlLine || state.lines?.length) renderDragTimeline(tlLine || state.lines[0]);
 });
 
 function renderSyncEditor() {
@@ -384,7 +456,24 @@ function bindInspector(textVal, startVal, endVal, onApply) {
 
 function selectLine(line) {
   selectedTarget = line;
+  renderDragTimeline(line);
   const oldS = line.start_sec ?? 0, oldE = line.end_sec ?? oldS + 0.5;
+  $("#wi-auto-snap").onclick = () => {
+    if (!line.words?.length) return;
+    // Evenly snap words inside line bounds by character weight (auto-fix overlaps/gaps)
+    const s = line.start_sec ?? 0, e = line.end_sec ?? s + 1, dur = Math.max(0.1, e - s);
+    const weights = line.words.map((x) => Math.max(1, (x.text || x.word || "").length));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let cur = s;
+    line.words.forEach((x, i) => {
+      const wDur = dur * (weights[i] / total);
+      x.start_sec = Number(cur.toFixed(2));
+      cur += wDur;
+      x.end_sec = Number(cur.toFixed(2));
+    });
+    renderSyncEditor();
+    renderDragTimeline(line);
+  };
   bindInspector(line.text || "", oldS, oldE, () => {
     const newS = Math.max(0, Number($("#wi-start").value) || 0);
     const newE = Math.max(newS + 0.05, Number($("#wi-end").value) || newS + 0.05);
@@ -407,6 +496,21 @@ function selectLine(line) {
 
 function selectWord(w, line) {
   selectedTarget = w;
+  renderDragTimeline(line);
+  $("#wi-auto-snap").onclick = () => {
+    const ws = line.words || [];
+    const idx = ws.indexOf(w);
+    const prevEnd = idx > 0 ? (ws[idx - 1].end_sec ?? w.start_sec) : (line.start_sec ?? w.start_sec);
+    const nextStart = idx >= 0 && idx < ws.length - 1 ? (ws[idx + 1].start_sec ?? w.end_sec) : (line.end_sec ?? w.end_sec);
+    if (nextStart > prevEnd + 0.04) {
+      w.start_sec = Number(prevEnd.toFixed(2));
+      w.end_sec = Number(nextStart.toFixed(2));
+      $("#wi-start").value = w.start_sec.toFixed(2);
+      $("#wi-end").value = w.end_sec.toFixed(2);
+      renderSyncEditor();
+      renderDragTimeline(line);
+    }
+  };
   bindInspector(w.text || w.word || "", w.start_sec ?? 0, w.end_sec ?? 0, () => {
     w.text = $("#wi-text").value;
     if ("word" in w) w.word = w.text;

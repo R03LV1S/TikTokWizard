@@ -78,7 +78,10 @@
         </div>
       </div>
       <div id="word-inspector" class="glass-inset word-inspector" style="display:none">
-        <input id="wi-text" type="text" class="wi-text" />
+        <div class="wi-row">
+          <input id="wi-text" type="text" class="wi-text" />
+          <button id="wi-auto-snap" class="glass" style="padding:6px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);white-space:nowrap" title="Snap timing cleanly between neighboring words">✨ Auto-Snap</button>
+        </div>
         <div class="wi-row">
           <span class="wi-lbl muted">Start</span>
           <input id="wi-start" type="number" step="0.01" class="wi-num" />
@@ -95,6 +98,13 @@
           <button id="wi-e-p10" class="wi-btn glass">+10ms</button>
           <button id="wi-e-p50" class="wi-btn glass">+50ms</button>
         </div>
+      </div>
+      <div id="drag-timeline-wrap" class="glass-inset" style="display:none;margin-top:10px;padding:10px 14px;width:100%;max-width:1080px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="muted" style="font-size:.78em">Timeline — drag word bubbles to slide, drag edges to resize</span>
+          <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
+        </div>
+        <div id="drag-timeline" class="drag-timeline"><div id="tl-playhead" class="tl-playhead"></div></div>
       </div>
       <div id="editor-stage" class="editor-stage">
         <div id="editor-lines" class="glass-inset" style="padding:12px;max-height:46vh;overflow:auto;text-align:left;flex:1">Run alignment first.</div>
