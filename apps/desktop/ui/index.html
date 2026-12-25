@@ -137,18 +137,65 @@
         <div id="drag-timeline" class="drag-timeline" style="height:96px"><div id="tl-playhead" class="tl-playhead"></div></div>
       </div>
     </section>
-    <section data-view="render" class="glass panel">
-      <h1>Render</h1>
-      <p class="muted">FX presets · hardware encoder.</p>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:16px">
-        <select id="opt-preset" class="glass-inset" style="padding:8px 12px;color:var(--text)">
-          <option value="none">Clean (No FX)</option><option value="bokeh_dust">Bokeh Dust</option>
-          <option value="rising_embers">Rising Embers</option><option value="cinematic_snow">Cinematic Snow</option>
-          <option value="radial_burst">Radial Burst</option><option value="neon_stars">Neon Stars</option>
-        </select>
-        <button id="btn-render" class="glass" style="padding:10px 20px;cursor:pointer;color:var(--text)">Render Video</button>
+    <section data-view="render" class="glass panel editor-panel">
+      <div class="editor-toolbar">
+        <div>
+          <h1 style="margin:0;font-size:1.25rem">Render Studio</h1>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span id="render-out" class="muted" style="font-size:.82em">Ready</span>
+          <button id="btn-render" class="glass tb-btn" style="color:var(--accent-2);border-color:rgba(37,244,238,.45);font-weight:600">🎬 Render Video</button>
+        </div>
       </div>
-      <pre id="render-out" class="glass-inset mono" style="margin-top:16px">Ready.</pre>
+      <div class="render-grid">
+        <div class="render-controls glass-inset">
+          <label class="rc-row"><span>FX / Particles</span>
+            <select id="opt-preset">
+              <option value="neon_aurora">Neon Aurora (Vizzy)</option>
+              <option value="neon_stars">Neon Stars</option>
+              <option value="bokeh_dust">Bokeh Dust</option>
+              <option value="rising_embers">Rising Embers</option>
+              <option value="cinematic_snow">Cinematic Snow</option>
+              <option value="radial_burst">Radial Burst</option>
+              <option value="none">Clean (No FX)</option>
+            </select>
+          </label>
+          <label class="rc-row"><span>Visualizer Bar</span>
+            <select id="opt-viz">
+              <option value="vizzy_wave">Vizzy Glow Wave</option>
+              <option value="spectrum">Spectrum Bars</option>
+              <option value="mirror">Mirror Pulse</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label class="rc-row"><span>FX / Glow Color</span><input id="opt-accent" type="color" value="#39ff14" /></label>
+          <label class="rc-row"><span>Lyrics Font</span>
+            <select id="opt-font">
+              <option value="Segoe UI">Segoe UI</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Impact">Impact</option>
+              <option value="Arial">Arial</option>
+              <option value="Georgia">Georgia</option>
+            </select>
+          </label>
+          <label class="rc-row"><span>Font Size</span><input id="opt-fsize" type="range" min="18" max="44" value="28" /></label>
+          <label class="rc-row"><span>Text / Highlight</span>
+            <span style="display:flex;gap:8px"><input id="opt-color-txt" type="color" value="#ffffff" title="Lyrics color" /><input id="opt-color-hi" type="color" value="#39ff14" title="Active word highlight" /></span>
+          </label>
+          <label class="rc-row"><span>Outline Thickness</span><input id="opt-outline" type="range" min="0" max="6" value="3" /></label>
+          <label class="rc-row"><span>Lyric Position</span>
+            <select id="opt-pos">
+              <option value="center">Center</option>
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+            </select>
+          </label>
+          <label class="rc-row"><span>User Handle</span><input id="opt-handle" type="text" placeholder="@yourhandle" class="rc-input" /></label>
+        </div>
+        <div class="render-preview-wrap">
+          <canvas id="render-canvas" width="324" height="576" class="render-canvas glass-inset"></canvas>
+        </div>
+      </div>
     </section>
     <section data-view="narrate" class="glass panel">
       <h1>Narration</h1>

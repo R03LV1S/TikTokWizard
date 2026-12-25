@@ -719,12 +719,134 @@ $("#btn-save-editor").addEventListener("click", async () => {
   } catch (e) { setEditorStatus(`Error: ${e}`); }
 });
 
+// Live 60fps 9:16 Render Studio Preview (Vizzy-style aurora/particles + wave/spectrum + styled lyrics + handle)
+const rParticles = Array.from({ length: 65 }, () => ({
+  x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 3.2,
+  vx: (Math.random() - 0.5) * 0.0015, vy: -0.0006 - Math.random() * 0.0022, a: 0.25 + Math.random() * 0.75,
+}));
+let rFrame = 0;
+function drawRenderPreview() {
+  const cv = $("#render-canvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  rFrame++;
+  const t = rFrame * 0.03;
+  const preset = $("#opt-preset")?.value || "neon_aurora";
+  const viz = $("#opt-viz")?.value || "vizzy_wave";
+  const accent = $("#opt-accent")?.value || "#39ff14";
+  const font = $("#opt-font")?.value || "Segoe UI";
+  const fsize = Number($("#opt-fsize")?.value || 28);
+  const txtCol = $("#opt-color-txt")?.value || "#ffffff";
+  const hiCol = $("#opt-color-hi")?.value || "#39ff14";
+  const outline = Number($("#opt-outline")?.value || 3);
+  const pos = $("#opt-pos")?.value || "center";
+  const handle = ($("#opt-handle")?.value || "").trim();
+
+  ctx.fillStyle = "#040508";
+  ctx.fillRect(0, 0, W, H);
+
+  // Aurora / pillar glow for Neon Aurora & Radial Burst
+  if (preset === "neon_aurora" || preset === "radial_burst") {
+    for (const side of [-1, 1]) {
+      const cx = W * 0.5 + side * (W * 0.14 + Math.sin(t + side) * 14);
+      const grad = ctx.createRadialGradient(cx, H * 0.45, 8, cx, H * 0.45, W * 0.42);
+      grad.addColorStop(0, accent + "aa");
+      grad.addColorStop(0.5, accent + "33");
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Animated particles
+  if (preset !== "none") {
+    for (const p of rParticles) {
+      p.x = (p.x + p.vx + 1) % 1;
+      p.y = preset === "cinematic_snow" ? (p.y - p.vy + 1) % 1 : (p.y + p.vy + 1) % 1;
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * H, preset === "bokeh_dust" ? p.r * 2.1 : p.r, 0, Math.PI * 2);
+      ctx.fillStyle = preset === "rising_embers" ? `rgba(255,110,40,${p.a})` : (preset === "cinematic_snow" ? `rgba(255,255,255,${p.a})` : accent);
+      ctx.globalAlpha = p.a * 0.8;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Vizzy-style bottom visualizer
+  if (viz !== "none") {
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.fillStyle = accent;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 14;
+    if (viz === "vizzy_wave") {
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 4) {
+        const amp = Math.pow(Math.abs(Math.sin(x * 0.035 + t * 2.2) * Math.cos(x * 0.017 - t * 1.4)), 2) * 58;
+        const y = H - 28 - amp;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    } else {
+      const bars = 28, bw = W / bars;
+      for (let i = 0; i < bars; i++) {
+        const h = 10 + Math.abs(Math.sin(i * 0.45 + t * 2.8) * Math.cos(i * 0.2 - t)) * 68;
+        ctx.fillRect(i * bw + 2, viz === "mirror" ? H - 56 - h / 2 : H - 20 - h, bw - 4, h);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Sample lyric from current project (or fallback)
+  const sampleLine = state.lines?.[0]?.text || "Live Karaoke Preview";
+  const words = sampleLine.split(/\s+/).filter(Boolean);
+  const activeIdx = Math.floor(rFrame / 28) % Math.max(1, words.length);
+  const ly = pos === "top" ? H * 0.22 : (pos === "bottom" ? H * 0.76 : H * 0.48);
+  ctx.font = `800 ${fsize}px "${font}", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const fullTxt = words.join(" ");
+  if (outline > 0) { ctx.lineWidth = outline * 2; ctx.strokeStyle = "#000"; ctx.strokeText(fullTxt, W / 2, ly, W - 32); }
+  ctx.fillStyle = txtCol;
+  ctx.fillText(fullTxt, W / 2, ly, W - 32);
+  if (words[activeIdx]) {
+    ctx.fillStyle = hiCol;
+    ctx.fillText(words[activeIdx], W / 2, ly + fsize * 1.25, W - 32);
+  }
+
+  // User handle watermark
+  if (handle) {
+    ctx.font = `600 13px "${font}", sans-serif`;
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.fillText(handle, W / 2, H - 10);
+  }
+  requestAnimationFrame(drawRenderPreview);
+}
+requestAnimationFrame(drawRenderPreview);
+
 $("#btn-render").addEventListener("click", async () => {
   if (!invoke || !state.audio || !state.ass) { $("#render-out").textContent = "Run alignment first."; return; }
   $("#render-out").textContent = "Rendering video...";
   try {
-    const res = await invoke("run_render", { payload: { audio_path: state.audio, ass_path: state.ass, preset: $("#opt-preset").value } });
-    $("#render-out").textContent = `Done: ${res.output_path}`;
+    const res = await invoke("run_render", {
+      payload: {
+        audio_path: state.audio || state.audioBackup,
+        ass_path: state.ass,
+        preset: $("#opt-preset").value,
+        visualizer: $("#opt-viz").value,
+        accent_color: $("#opt-accent").value,
+        font: $("#opt-font").value,
+        font_size: Number($("#opt-fsize").value) * 2,
+        primary_color: $("#opt-color-txt").value,
+        highlight_color: $("#opt-color-hi").value,
+        outline: Number($("#opt-outline").value),
+        position: $("#opt-pos").value,
+        handle: $("#opt-handle").value,
+      },
+    });
+    $("#render-out").textContent = `✅ Done (${res.encoder}): ${baseName(res.output_path)}`;
   } catch (e) { $("#render-out").textContent = `Error: ${e}`; }
 });
 
