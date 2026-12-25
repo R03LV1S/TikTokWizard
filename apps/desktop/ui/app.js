@@ -306,7 +306,12 @@ async function boot() {
     const backs = caps.backends || ["cpu"];
     const gpu = backs.find((b) => b !== "cpu");
     const gpuNames = { cuda: "NVIDIA CUDA", directml: "DirectML GPU", mps: "Apple Silicon", rocm: "AMD ROCm" };
-    label.textContent = gpu ? `${gpuNames[gpu] || gpu}: Ready` : "CPU Mode";
+    const updateStatusLabel = () => {
+      const forceCpu = $("#opt-compute").value === "cpu";
+      label.textContent = (!forceCpu && gpu) ? `${gpuNames[gpu] || gpu}: Active` : "CPU: Active";
+    };
+    updateStatusLabel();
+    $("#opt-compute").addEventListener("change", updateStatusLabel);
     label.title = `${info.os} · available: ${backs.join(", ")}`;
   } catch (err) {
     dot.className = "dot err"; label.textContent = "core unavailable"; $("#sys").textContent = String(err);
