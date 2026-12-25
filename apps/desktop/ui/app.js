@@ -277,7 +277,32 @@ $("#btn-play-full").addEventListener("click", () => {
   }
   startPlaybackLoop(audioEl);
 });
-$("#btn-stop-preview").addEventListener("click", stopPreview);
+function pausePreview() {
+  const audioEl = $("#sync-audio");
+  if (audioEl) audioEl.pause();
+  cancelAnimationFrame(previewRaf);
+}
+function togglePlayPause() {
+  loadSyncAudio();
+  const audioEl = $("#sync-audio");
+  if (!audioEl || !audioEl.src) return;
+  if (!audioEl.paused) {
+    pausePreview();
+  } else {
+    previewEnd = null;
+    audioEl.play().catch(() => {});
+    startPlaybackLoop(audioEl);
+  }
+}
+$("#btn-pause-preview").addEventListener("click", pausePreview);
+$("#video-preview").style.cursor = "pointer";
+$("#video-preview").title = "Click to Play / Pause";
+$("#video-preview").addEventListener("click", togglePlayPause);
+$("#btn-stop-preview").addEventListener("click", () => {
+  stopPreview();
+  const audioEl = $("#sync-audio");
+  if (audioEl) { audioEl.currentTime = 0; $("#sync-clock").textContent = `0:00.00 / ${fmtClock(audioEl.duration || 0)}`; }
+});
 $("#btn-mode-basic").addEventListener("click", () => {
   $("#btn-mode-basic").classList.add("active");
   $("#btn-mode-adv").classList.remove("active");
