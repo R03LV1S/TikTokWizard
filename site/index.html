@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TikTok Wizard — Turn any song into a TikTok-ready lyric video</title>
+  <meta name="description" content="TikTok Wizard is a free, open-source desktop app that aligns lyrics to your song word-by-word with AI, lets you fine-tune timing visually, and renders polished 9:16 lyric videos — fully offline." />
+  <meta property="og:title" content="TikTok Wizard" />
+  <meta property="og:description" content="AI word-level lyric alignment, a visual sync editor, and a real-time 9:16 render studio. Free & open source, runs fully on your machine." />
+  <meta property="og:image" content="https://tiktokwizard.com/assets/icon.png" />
+  <meta property="og:url" content="https://tiktokwizard.com/" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <style>
+    :root {
+      --bg: #07080d;
+      --text: #eef1f8;
+      --muted: #9aa3b5;
+      --accent: #25f4ee;
+      --accent-2: #7c6cff;
+      --glass: rgba(255, 255, 255, 0.055);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --radius: 18px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    /* Aurora backdrop */
+    .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; filter: blur(90px); opacity: .55; }
+    .aurora span { position: absolute; border-radius: 50%; }
+    .aurora span:nth-child(1) { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: radial-gradient(circle, #123c5a 0%, transparent 65%); animation: drift1 22s ease-in-out infinite alternate; }
+    .aurora span:nth-child(2) { width: 40vw; height: 40vw; right: -10vw; top: 6vw; background: radial-gradient(circle, #2a1a5e 0%, transparent 65%); animation: drift2 26s ease-in-out infinite alternate; }
+    .aurora span:nth-child(3) { width: 52vw; height: 52vw; left: 24vw; bottom: -26vw; background: radial-gradient(circle, #0d4a44 0%, transparent 65%); animation: drift1 30s ease-in-out infinite alternate-reverse; }
+    @keyframes drift1 { to { transform: translate(9vw, 7vh) scale(1.15); } }
+    @keyframes drift2 { to { transform: translate(-8vw, 9vh) scale(1.1); } }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top bar */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      background: rgba(7, 8, 13, 0.6);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.08rem; letter-spacing: .2px; text-decoration: none; color: var(--text); }
+    .brand .star { color: var(--accent); font-size: 1.25rem; text-shadow: 0 0 18px rgba(37, 244, 238, .8); }
+    .nav-links { display: flex; gap: 8px; align-items: center; }
+    .nav-links a.ghost { color: var(--muted); text-decoration: none; padding: 8px 14px; border-radius: 12px; font-size: .92rem; transition: .2s; }
+    .nav-links a.ghost:hover { color: var(--text); background: var(--glass); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 22px; border-radius: 14px; font-size: .95rem; font-weight: 600;
+      text-decoration: none; transition: .2s; cursor: pointer; border: 1px solid var(--glass-border);
+    }
+    .btn-primary { background: linear-gradient(135deg, rgba(37,244,238,.16), rgba(124,108,255,.16)); color: var(--text); border-color: rgba(37,244,238,.45); box-shadow: 0 0 24px rgba(37,244,238,.12); }
+    .btn-primary:hover { border-color: var(--accent); box-shadow: 0 0 34px rgba(37,244,238,.25); transform: translateY(-1px); }
+    .btn-glass { background: var(--glass); color: var(--text); }
+    .btn-glass:hover { background: rgba(255,255,255,.1); transform: translateY(-1px); }
+
+    /* Hero */
+    .hero { text-align: center; padding: 92px 0 72px; }
+    .hero img.app-icon { width: 108px; height: 108px; border-radius: 26px; box-shadow: 0 12px 48px rgba(37,244,238,.18), 0 0 0 1px var(--glass-border); margin-bottom: 28px; }
+    .hero h1 { font-size: clamp(2.3rem, 5.5vw, 3.6rem); line-height: 1.12; font-weight: 800; letter-spacing: -.5px; }
+    .hero h1 .grad { background: linear-gradient(100deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p.sub { max-width: 640px; margin: 20px auto 0; color: var(--muted); font-size: 1.12rem; }
+    .hero .cta { margin-top: 34px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .hero .badges { margin-top: 26px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .pill { font-size: .78rem; color: var(--muted); border: 1px solid var(--glass-border); background: var(--glass); padding: 5px 12px; border-radius: 999px; }
+
+    /* Sections */
+    section { padding: 64px 0; }
+    .kicker { color: var(--accent); font-size: .8rem; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; text-align: center; }
+    h2 { text-align: center; font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-weight: 800; margin: 8px 0 12px; letter-spacing: -.3px; }
+    .section-sub { text-align: center; color: var(--muted); max-width: 620px; margin: 0 auto 44px; }
+
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .card {
+      background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius);
+      padding: 24px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: .25s;
+    }
+    .card:hover { border-color: rgba(37,244,238,.35); transform: translateY(-3px); }
+    .card .ico { font-size: 1.5rem; margin-bottom: 12px; display: block; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .card p { color: var(--muted); font-size: .92rem; }
+
+    /* Steps */
+    .steps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); counter-reset: step; }
+    .step { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 22px 18px; position: relative; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      position: absolute; top: -14px; left: 18px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06121a; font-weight: 800; font-size: .85rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step h3 { font-size: .98rem; margin: 8px 0 4px; }
+    .step p { color: var(--muted); font-size: .85rem; }
+
+    /* Install */
+    .install { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .term { background: rgba(3, 4, 8, .75); border: 1px solid var(--glass-border); border-radius: var(--radius); overflow: hidden; }
+    .term .bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--glass-border); color: var(--muted); font-size: .8rem; }
+    .term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f4d; }
+    .term pre { padding: 18px 20px; overflow-x: auto; font-size: .85rem; line-height: 1.7; color: #c9d4e8; font-family: "Cascadia Code", "SF Mono", Consolas, monospace; }
+    .term pre .c { color: #5b6577; }
+    .term pre .g { color: var(--accent); }
+    .req { margin-top: 26px; background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px 24px; }
+    .req h3 { font-size: .95rem; margin-bottom: 10px; }
+    .req ul { list-style: none; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .req li { color: var(--muted); font-size: .88rem; padding-left: 20px; position: relative; }
+    .req li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); }
+    .req li b { color: var(--text); font-weight: 600; }
+    .req a { color: var(--accent); text-decoration: none; }
+    .req a:hover { text-decoration: underline; }
+
+    footer { border-top: 1px solid var(--glass-border); padding: 34px 0 44px; margin-top: 40px; }
+    .foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: .88rem; }
+    .foot a { color: var(--muted); text-decoration: none; margin-left: 18px; transition: .2s; }
+    .foot a:hover { color: var(--accent); }
+
+    @media (max-width: 640px) {
+      .hero { padding: 64px 0 48px; }
+      section { padding: 48px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#"><span class="star">✦</span> TikTok Wizard</a>
+      <nav class="nav-links">
+        <a class="ghost" href="#features">Features</a>
+        <a class="ghost" href="#how">How it works</a>
+        <a class="ghost" href="#install">Install</a>
+        <a class="btn btn-glass" href="https://github.com/R03LV1S/TikTokWizard">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <img class="app-icon" src="assets/icon.png" alt="TikTok Wizard app icon" />
+      <h1>Turn any song into a<br /><span class="grad">TikTok-ready lyric video</span></h1>
+      <p class="sub">AI aligns every lyric word to the beat, a visual editor lets you nail the timing, and the render studio produces a polished 9:16 video — all free, open source, and running fully on your own machine.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#install">⚡ Get started</a>
+        <a class="btn btn-glass" href="https://github.com/R03LV1S/TikTokWizard">View source on GitHub</a>
+      </div>
+      <div class="badges">
+        <span class="pill">Windows · macOS · Linux</span>
+        <span class="pill">100% local &amp; offline</span>
+        <span class="pill">Free · MIT license</span>
+        <span class="pill">No uploads, no accounts</span>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="kicker">Features</div>
+      <h2>Everything between a song and a viral clip</h2>
+      <p class="section-sub">A complete production pipeline in one desktop app — no cloud credits, no subscriptions, no watermarks.</p>
+      <div class="grid">
+        <div class="card"><span class="ico">🎯</span><h3>Auto Word Alignment</h3><p>Stem separation (BS-Roformer) + Whisper + dual-CTC consensus triangulates word-level timestamps with millisecond accuracy. Runs on GPU or CPU.</p></div>
+        <div class="card"><span class="ico">✏️</span><h3>Visual Sync Editor</h3><p>Drag word bubbles on a zoomable timeline, nudge ±10/50&nbsp;ms, play at half speed, and auto-snap lines acoustically to the vocal stem.</p></div>
+        <div class="card"><span class="ico">🎬</span><h3>Render Studio</h3><p>Real-time FFT-reactive preview with 10 presets, 17 visualizers, 7 lyric styles, particles, backdrops, and Post-FX. Exports hardware-encoded 9:16 MP4.</p></div>
+        <div class="card"><span class="ico">📱</span><h3>TikTok-Ready Output</h3><p>True 9:16 vertical canvas with a TikTok UI safe-zone overlay, so lyrics and covers never hide behind the app's interface.</p></div>
+        <div class="card"><span class="ico">🎙️</span><h3>AI Narration</h3><p>F5-TTS voice generation for intros, outros, and voice-over — with an offline system-voice fallback on Windows.</p></div>
+        <div class="card"><span class="ico">🔒</span><h3>Private by Design</h3><p>Your audio never leaves your computer. Models download once; after that the whole pipeline works offline.</p></div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="kicker">Workflow</div>
+      <h2>From MP3 to posted in five steps</h2>
+      <p class="section-sub">The dock at the bottom of the app walks you through the whole pipeline.</p>
+      <div class="steps">
+        <div class="step"><h3>📁 Load</h3><p>Drop in an audio file and its lyrics.</p></div>
+        <div class="step"><h3>🎯 Align</h3><p>AI stamps every word with a timestamp.</p></div>
+        <div class="step"><h3>✏️ Refine</h3><p>Fix timing by eye and ear, live preview.</p></div>
+        <div class="step"><h3>🎬 Render</h3><p>Pick a preset, style it, export 9:16 MP4.</p></div>
+        <div class="step"><h3>🚀 Post</h3><p>Open the folder and upload to TikTok.</p></div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="kicker">Install</div>
+      <h2>Two minutes to your first video</h2>
+      <p class="section-sub">Clone the repo and run the launcher — it installs the AI environment, builds the app, and self-updates on every launch.</p>
+      <div class="install">
+        <div class="term">
+          <div class="bar"><i></i><i></i><i></i>Windows</div>
+          <pre><span class="c"># 1. Install prerequisites (one-time)</span>
+<span class="c">#    Git: git-scm.com · Rust: rustup.rs</span>
+<span class="c">#    uv:  see below · FFmpeg: winget install ffmpeg</span>
+
+<span class="c"># 2. Clone &amp; launch</span>
+<span class="g">git clone</span> https://github.com/R03LV1S/TikTokWizard.git
+<span class="g">cd</span> TikTokWizard
+.<span class="g">\Start</span> TikTok Wizard.bat</pre>
+        </div>
+        <div class="term">
+          <div class="bar"><i></i><i></i><i></i>macOS / Linux</div>
+          <pre><span class="c"># 1. Install prerequisites (one-time)</span>
+<span class="c">#    Git · Rust (rustup.rs) · FFmpeg</span>
+<span class="g">curl</span> -LsSf https://astral.sh/uv/install.sh | sh
+
+<span class="c"># 2. Clone &amp; launch</span>
+<span class="g">git clone</span> https://github.com/R03LV1S/TikTokWizard.git
+<span class="g">cd</span> TikTokWizard
+<span class="g">sh</span> run.sh</pre>
+        </div>
+      </div>
+      <div class="req">
+        <h3>Requirements</h3>
+        <ul>
+          <li><b>Git</b> — <a href="https://git-scm.com/downloads">git-scm.com/downloads</a></li>
+          <li><b>Rust</b> — <a href="https://rustup.rs">rustup.rs</a></li>
+          <li><b>uv</b> (Python 3.11 manager) — <a href="https://docs.astral.sh/uv/">docs.astral.sh/uv</a></li>
+          <li><b>FFmpeg</b> — for video export</li>
+          <li><b>GPU (optional)</b> — NVIDIA, Intel Arc, or Apple Silicon for fast alignment; CPU works too</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>✦ TikTok Wizard — free &amp; open source under the MIT license</span>
+      <span>
+        <a href="https://github.com/R03LV1S/TikTokWizard">GitHub</a>
+        <a href="https://github.com/R03LV1S/TikTokWizard/blob/main/README.md">Docs</a>
+        <a href="https://github.com/R03LV1S/TikTokWizard/issues">Issues</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>
