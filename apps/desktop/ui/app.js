@@ -31,11 +31,20 @@ function renderSavedProjects() {
     });
     card.addEventListener("mouseenter", () => { card.style.transform = "translateY(-2px)"; card.style.borderColor = "var(--accent-2)"; });
     card.addEventListener("mouseleave", () => { card.style.transform = ""; card.style.borderColor = "var(--edge-dim)"; });
-    card.addEventListener("click", () => {
+    card.addEventListener("click", async () => {
       state.ass = proj.ass || null;
       state.audioBackup = proj.audio_backup || null;
       state.lyricsBackup = proj.lyrics_backup || null;
-      handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
+      await handleFiles([proj.audio, proj.lyrics].filter(Boolean), true);
+      if (invoke) {
+        const m = await invoke("load_manifest", { jobId: proj.job_id, assPath: proj.ass || null }).catch(() => null);
+        if (m) {
+          state.ass = m.ass_path || state.ass;
+          state.lines = m.lines || [];
+          state.words = m.words || [];
+          renderSyncEditor();
+        }
+      }
     });
     card.addEventListener("dblclick", () => {
       if (invoke) invoke("open_folder", { path: proj.ass || proj.audio });
@@ -132,6 +141,7 @@ $("#btn-align").addEventListener("click", async () => {
   try {
     const res = await invoke("run_alignment", {
       payload: {
+        job_id: state.jobId,
         audio_path: state.audio, lyrics_path: state.lyrics,
         audio_backup: state.audioBackup || null, lyrics_backup: state.lyricsBackup || null,
         compute: $("#opt-compute").value, stem: $("#opt-stem").value, bidir: $("#opt-bidir").checked,
@@ -140,6 +150,8 @@ $("#btn-align").addEventListener("click", async () => {
     setAlignProgress(100, "Complete");
     $("#align-warn-wrap").style.display = "none";
     state.ass = res.ass_path;
+    const existing = state.projects.find((p) => p.job_id === state.jobId);
+    if (existing) existing.ass = res.ass_path;
     saveAllSettings();
     const s = $("#align-summary");
     const sRow = (icon, k, v) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><span>${icon}</span><span class="muted" style="min-width:72px;font-size:.82em">${k}</span><span style="font-size:.88em">${v}</span></div>`;

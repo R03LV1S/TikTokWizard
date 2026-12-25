@@ -177,6 +177,31 @@ fn backup_project_files(job_id: String, audio: Option<String>, lyrics: Option<St
 }
 
 #[tauri::command]
+fn load_manifest(job_id: String, ass_path: Option<String>) -> Option<Value> {
+    let mut candidates = Vec::new();
+    if let Some(a) = ass_path {
+        if let Some(p) = PathBuf::from(a).parent() {
+            candidates.push(p.join("alignment_manifest.json"));
+        }
+    }
+    let slug: String = job_id.chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect();
+    if let Some(dir) = config_path().parent() {
+        candidates.push(dir.join("projects").join(&slug).join("out").join("alignment_manifest.json"));
+    }
+    for c in candidates {
+        if let Ok(s) = std::fs::read_to_string(&c) {
+            if let Ok(mut v) = serde_json::from_str::<Value>(&s) {
+                if let Some(obj) = v.as_object_mut() {
+                    obj.insert("ass_path".into(), Value::String(c.with_file_name("karaoke.ass").to_string_lossy().into_owned()));
+                }
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
 fn delete_project(job_id: String) -> Result<(), String> {
     let slug: String = job_id.chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect();
     let dir = config_path().parent().ok_or("no config dir")?.join("projects").join(slug);
@@ -281,7 +306,7 @@ async fn run_auto_heal(app: AppHandle) -> Result<Value, String> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            app_info, content_id, load_settings, save_settings, backup_project_files, delete_project, clear_cache, factory_reset,
+            app_info, content_id, load_settings, save_settings, backup_project_files, load_manifest, delete_project, clear_cache, factory_reset,
             open_folder, pick_files, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker
         ])
         .run(tauri::generate_context!())
