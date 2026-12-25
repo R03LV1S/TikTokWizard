@@ -165,12 +165,11 @@ $("#btn-align").addEventListener("click", async () => {
   }
 });
 
-let selectedWord = null;
+let selectedTarget = null;
 function renderSyncEditor() {
   const host = $("#editor-lines");
   const lines = state.lines || [];
   if (!lines.length) { host.textContent = "Run alignment first."; return; }
-  // Group words into lines if lines don't already embed words
   const byLine = new Map();
   for (const w of (state.words || [])) {
     const li = w.line_index ?? 0;
@@ -182,14 +181,16 @@ function renderSyncEditor() {
     if (!Array.isArray(line.words) || !line.words.length) line.words = byLine.get(idx) || [];
     const row = document.createElement("div");
     row.className = "word-line";
-    const ts = document.createElement("span");
-    ts.className = "word-ts";
+    const ts = document.createElement("button");
+    ts.className = "word-ts" + (selectedTarget === line ? " selected" : "");
+    ts.title = "Click to edit entire line";
     ts.textContent = `${(line.start_sec ?? 0).toFixed(2)}–${(line.end_sec ?? 0).toFixed(2)}s`;
+    ts.onclick = () => selectLine(line);
     row.appendChild(ts);
     const words = line.words.length ? line.words : [{ text: line.text || "", start_sec: line.start_sec ?? 0, end_sec: line.end_sec ?? 0 }];
     words.forEach((w) => {
       const chip = document.createElement("button");
-      chip.className = "word-chip" + (selectedWord === w ? " selected" : "");
+      chip.className = "word-chip" + (selectedTarget === w ? " selected" : "");
       chip.innerHTML = `${w.text || w.word || ""}<small>${(w.start_sec ?? 0).toFixed(2)}</small>`;
       chip.onclick = () => selectWord(w, line);
       row.appendChild(chip);
@@ -198,28 +199,57 @@ function renderSyncEditor() {
   });
 }
 
+function bindInspector(textVal, startVal, endVal, onApply) {
+  $("#word-inspector").style.display = "flex";
+  $("#wi-text").value = textVal;
+  $("#wi-start").value = startVal.toFixed(2);
+  $("#wi-end").value = endVal.toFixed(2);
+  $("#wi-text").onchange = onApply;
+  $("#wi-start").onchange = onApply;
+  $("#wi-end").onchange = onApply;
+  $("#wi-s-minus").onclick = () => { $("#wi-start").value = Math.max(0, (Number($("#wi-start").value) || 0) - 0.05).toFixed(2); onApply(); };
+  $("#wi-s-plus").onclick = () => { $("#wi-start").value = ((Number($("#wi-start").value) || 0) + 0.05).toFixed(2); onApply(); };
+  $("#wi-e-minus").onclick = () => { $("#wi-end").value = Math.max(0.03, (Number($("#wi-end").value) || 0) - 0.05).toFixed(2); onApply(); };
+  $("#wi-e-plus").onclick = () => { $("#wi-end").value = ((Number($("#wi-end").value) || 0) + 0.05).toFixed(2); onApply(); };
+}
+
+function selectLine(line) {
+  selectedTarget = line;
+  const oldS = line.start_sec ?? 0, oldE = line.end_sec ?? oldS + 0.5;
+  bindInspector(line.text || "", oldS, oldE, () => {
+    const newS = Math.max(0, Number($("#wi-start").value) || 0);
+    const newE = Math.max(newS + 0.05, Number($("#wi-end").value) || newS + 0.05);
+    const oldDur = Math.max(0.05, (line.end_sec ?? oldE) - (line.start_sec ?? oldS));
+    const scale = (newE - newS) / oldDur;
+    const prevS = line.start_sec ?? oldS;
+    line.text = $("#wi-text").value;
+    line.start_sec = newS;
+    line.end_sec = newE;
+    if (line.words?.length) {
+      for (const w of line.words) {
+        w.start_sec = newS + ((w.start_sec ?? prevS) - prevS) * scale;
+        w.end_sec = Math.max(w.start_sec + 0.03, newS + ((w.end_sec ?? prevS) - prevS) * scale);
+      }
+    }
+    renderSyncEditor();
+  });
+  renderSyncEditor();
+}
+
 function selectWord(w, line) {
-  selectedWord = w;
-  const bar = $("#word-inspector");
-  bar.style.display = "flex";
-  $("#wi-text").textContent = w.text || w.word || "";
-  $("#wi-start").value = (w.start_sec ?? 0).toFixed(2);
-  $("#wi-end").value = (w.end_sec ?? 0).toFixed(2);
-  const apply = () => {
+  selectedTarget = w;
+  bindInspector(w.text || w.word || "", w.start_sec ?? 0, w.end_sec ?? 0, () => {
+    w.text = $("#wi-text").value;
+    if ("word" in w) w.word = w.text;
     w.start_sec = Math.max(0, Number($("#wi-start").value) || 0);
     w.end_sec = Math.max(w.start_sec + 0.03, Number($("#wi-end").value) || w.start_sec + 0.03);
     if (line.words?.length) {
+      line.text = line.words.map((x) => x.text || x.word || "").join(" ");
       line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
       line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
     }
     renderSyncEditor();
-  };
-  $("#wi-start").onchange = apply;
-  $("#wi-end").onchange = apply;
-  $("#wi-s-minus").onclick = () => { $("#wi-start").value = Math.max(0, (Number($("#wi-start").value) || 0) - 0.05).toFixed(2); apply(); };
-  $("#wi-s-plus").onclick = () => { $("#wi-start").value = ((Number($("#wi-start").value) || 0) + 0.05).toFixed(2); apply(); };
-  $("#wi-e-minus").onclick = () => { $("#wi-end").value = Math.max(0.03, (Number($("#wi-end").value) || 0) - 0.05).toFixed(2); apply(); };
-  $("#wi-e-plus").onclick = () => { $("#wi-end").value = ((Number($("#wi-end").value) || 0) + 0.05).toFixed(2); apply(); };
+  });
   renderSyncEditor();
 }
 

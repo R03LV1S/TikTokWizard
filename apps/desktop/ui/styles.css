@@ -107,7 +107,9 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
 .word-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px;
   border-bottom: 1px solid var(--edge-dim); }
 .word-line:last-child { border-bottom: none; }
-.word-ts { font: 11px/1 ui-monospace, monospace; color: var(--muted); min-width: 92px; }
+.word-ts { all: unset; cursor: pointer; font: 11px/1 ui-monospace, monospace; color: var(--muted); min-width: 96px;
+  padding: 4px 7px; border-radius: 8px; border: 1px solid transparent; transition: .15s; }
+.word-ts:hover, .word-ts.selected { color: var(--accent-2); border-color: var(--accent-2); background: var(--glass); }
 .word-chip { all: unset; cursor: pointer; padding: 4px 9px; border-radius: 999px; font-size: .88em;
   background: var(--glass); border: 1px solid var(--edge-dim); transition: .15s; }
 .word-chip:hover { border-color: var(--accent-2); background: var(--glass-strong); }
