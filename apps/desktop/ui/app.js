@@ -303,7 +303,11 @@ async function boot() {
       + diagRow("🐍", "Python", caps.python || "—")
       + diagRow("🔥", "PyTorch", caps.torch || caps.torch_error || "—")
       + diagRow("🔌", "Protocol", info.protocol);
-    if (caps.backends) label.textContent = `${info.os} · ${caps.backends.join(", ")}`;
+    const backs = caps.backends || ["cpu"];
+    const gpu = backs.find((b) => b !== "cpu");
+    const gpuNames = { cuda: "NVIDIA CUDA", directml: "DirectML GPU", mps: "Apple Silicon", rocm: "AMD ROCm" };
+    label.textContent = gpu ? `${gpuNames[gpu] || gpu} Ready` : "CPU Mode";
+    label.title = `${info.os} · available: ${backs.join(", ")}`;
   } catch (err) {
     dot.className = "dot err"; label.textContent = "core unavailable"; $("#sys").textContent = String(err);
   }
