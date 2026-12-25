@@ -81,17 +81,34 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px">
-            <button id="btn-mode-basic" class="mode-pill active">Basic</button>
-            <button id="btn-mode-adv" class="mode-pill">Advanced</button>
+            <button id="btn-mode-normal" class="mode-pill active">Normal</button>
+            <button id="btn-mode-manual" class="mode-pill">Manual</button>
           </div>
+          <button id="btn-toggle-vp" class="glass tb-btn" style="color:var(--accent-2)" title="Toggle 9:16 Video Preview">📺 Preview</button>
         </div>
       </div>
 
       <div id="editor-stage" class="editor-stage">
         <div class="editor-main">
+          <div id="manual-bar" class="glass-inset" style="display:none;padding:8px 12px;width:100%">
+            <div class="wi-row">
+              <span class="wi-lbl muted">Start</span>
+              <input id="wi-start" type="number" step="0.01" class="wi-num" />
+              <button id="wi-s-m50" class="wi-btn glass">-50ms</button>
+              <button id="wi-s-m10" class="wi-btn glass">-10ms</button>
+              <button id="wi-s-p10" class="wi-btn glass">+10ms</button>
+              <button id="wi-s-p50" class="wi-btn glass">+50ms</button>
+              <span class="wi-lbl muted" style="margin-left:8px">End</span>
+              <input id="wi-end" type="number" step="0.01" class="wi-num" />
+              <button id="wi-e-m50" class="wi-btn glass">-50ms</button>
+              <button id="wi-e-m10" class="wi-btn glass">-10ms</button>
+              <button id="wi-e-p10" class="wi-btn glass">+10ms</button>
+              <button id="wi-e-p50" class="wi-btn glass">+50ms</button>
+            </div>
+          </div>
           <div id="editor-lines" class="glass-inset editor-lines">Run alignment first.</div>
         </div>
-        <div id="video-preview" class="video-preview glass-inset" style="display:none">
+        <div id="video-preview" class="video-preview glass-inset" style="display:flex">
           <div class="vp-badge">9:16 LIVE PREVIEW</div>
           <div id="vp-line" class="vp-line">Press ▶ to preview lyrics</div>
           <div id="vp-sec" class="vp-sec mono">0.00s</div>
