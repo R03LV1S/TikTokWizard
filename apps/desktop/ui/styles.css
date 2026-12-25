@@ -112,9 +112,13 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
   filter: drop-shadow(0 1px 4px rgba(0,0,0,.85)); }
 @keyframes slide { 0% { left: -38%; } 100% { left: 100%; } }
 
-.word-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px;
-  border-bottom: 1px solid var(--edge-dim); }
-.word-line:last-child { border-bottom: none; }
+.word-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px;
+  border-radius: 10px; transition: background .15s; }
+.word-line.drag-over { background: rgba(37, 244, 238, .12); outline: 1px dashed var(--accent-2); }
+.line-drop-gap { height: 6px; border-radius: 8px; transition: height .15s, background .15s, margin .15s;
+  display: flex; align-items: center; justify-content: center; font-size: .78em; color: transparent; overflow: hidden; }
+.line-drop-gap.ghost { height: 34px; margin: 4px 0; background: rgba(37, 244, 238, .12);
+  border: 1px dashed var(--accent-2); color: var(--accent-2); font-weight: 600; }
 .word-ts { all: unset; cursor: pointer; font: 11px/1 ui-monospace, monospace; color: var(--muted); min-width: 96px;
   padding: 4px 7px; border-radius: 8px; border: 1px solid transparent; transition: .15s; }
 .word-ts:hover, .word-ts.selected { color: var(--accent-2); border-color: var(--accent-2); background: var(--glass); }

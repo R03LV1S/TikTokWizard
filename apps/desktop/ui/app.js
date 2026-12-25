@@ -465,6 +465,45 @@ $("#drag-timeline").addEventListener("click", seekTimelineAt);
 $("#tl-ruler").style.cursor = "pointer";
 $("#tl-ruler").addEventListener("click", seekTimelineAt);
 
+let draggedWord = null;
+function reindexLines() {
+  state.lines = (state.lines || []).filter((l) => l.words && l.words.length > 0);
+  state.words = [];
+  state.lines.forEach((l, li) => {
+    l.words.sort((a, b) => (a.start_sec ?? 0) - (b.start_sec ?? 0));
+    l.words.forEach((w) => { w.line_index = li; state.words.push(w); });
+    l.text = l.words.map((x) => x.text || x.word || "").join(" ");
+    l.start_sec = Math.min(...l.words.map((x) => x.start_sec ?? 0));
+    l.end_sec = Math.max(...l.words.map((x) => x.end_sec ?? 0));
+  });
+}
+
+function makeDropGap(insertIdx) {
+  const gap = document.createElement("div");
+  gap.className = "line-drop-gap";
+  gap.addEventListener("dragover", (e) => {
+    if (!draggedWord) return;
+    e.preventDefault();
+    gap.classList.add("ghost");
+    gap.textContent = `+ New line: "${draggedWord.w.text || draggedWord.w.word || ""}"`;
+  });
+  gap.addEventListener("dragleave", () => { gap.classList.remove("ghost"); gap.textContent = ""; });
+  gap.addEventListener("drop", (e) => {
+    e.preventDefault();
+    gap.classList.remove("ghost"); gap.textContent = "";
+    if (!draggedWord) return;
+    const { w, fromLine } = draggedWord;
+    draggedWord = null;
+    fromLine.words = (fromLine.words || []).filter((x) => x !== w);
+    const newLine = { text: w.text || w.word || "", start_sec: w.start_sec ?? 0, end_sec: w.end_sec ?? 0, words: [w] };
+    state.lines.splice(insertIdx, 0, newLine);
+    reindexLines();
+    renderSyncEditor();
+    renderDragTimeline(newLine);
+  });
+  return gap;
+}
+
 function renderSyncEditor() {
   loadSyncAudio();
   const host = $("#editor-lines");
@@ -478,10 +517,25 @@ function renderSyncEditor() {
   }
   host.innerHTML = "";
   wordChips = [];
+  host.appendChild(makeDropGap(0));
   lines.forEach((line, idx) => {
     if (!Array.isArray(line.words) || !line.words.length) line.words = byLine.get(idx) || [];
     const row = document.createElement("div");
     row.className = "word-line";
+    row.addEventListener("dragover", (e) => { if (draggedWord) { e.preventDefault(); row.classList.add("drag-over"); } });
+    row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
+    row.addEventListener("drop", (e) => {
+      e.preventDefault();
+      row.classList.remove("drag-over");
+      if (!draggedWord || draggedWord.fromLine === line) return;
+      const { w, fromLine } = draggedWord;
+      draggedWord = null;
+      fromLine.words = (fromLine.words || []).filter((x) => x !== w);
+      line.words.push(w);
+      reindexLines();
+      renderSyncEditor();
+      renderDragTimeline(line);
+    });
     const playBtn = document.createElement("button");
     playBtn.className = "play-line";
     playBtn.title = "Preview sentence (±0.5s buffer)";
@@ -498,12 +552,16 @@ function renderSyncEditor() {
     words.forEach((w) => {
       const chip = document.createElement("button");
       chip.className = "word-chip" + (selectedTarget === w ? " selected" : "");
+      chip.draggable = true;
+      chip.addEventListener("dragstart", () => { draggedWord = { w, fromLine: line }; });
+      chip.addEventListener("dragend", () => { draggedWord = null; });
       chip.innerHTML = `${w.text || w.word || ""}<small>${(w.start_sec ?? 0).toFixed(2)}</small>`;
       chip.onclick = () => selectWord(w, line);
       wordChips.push({ el: chip, s: w.start_sec ?? 0, e: w.end_sec ?? (w.start_sec ?? 0) + 0.1, line });
       row.appendChild(chip);
     });
     host.appendChild(row);
+    host.appendChild(makeDropGap(idx + 1));
   });
   if (!tlLine && lines.length) renderDragTimeline(lines[0]);
 }
