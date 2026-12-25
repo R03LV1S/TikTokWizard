@@ -404,6 +404,22 @@ $("#btn-mode-adv").addEventListener("click", () => {
   $("#video-preview").style.display = "flex";
   if (tlLine || state.lines?.length) renderDragTimeline(tlLine || state.lines[0]);
 });
+const seekTimelineAt = (ev) => {
+  if (!tlLine || tlWinEnd <= tlWinStart) return;
+  loadSyncAudio();
+  const audioEl = $("#sync-audio");
+  if (!audioEl || !audioEl.src) return;
+  const rect = $("#drag-timeline").getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+  const t = tlWinStart + ratio * (tlWinEnd - tlWinStart);
+  previewEnd = null;
+  audioEl.currentTime = t;
+  audioEl.play().catch(() => {});
+  startPlaybackLoop(audioEl);
+};
+$("#drag-timeline").addEventListener("click", seekTimelineAt);
+$("#tl-ruler").style.cursor = "pointer";
+$("#tl-ruler").addEventListener("click", seekTimelineAt);
 
 function renderSyncEditor() {
   loadSyncAudio();
