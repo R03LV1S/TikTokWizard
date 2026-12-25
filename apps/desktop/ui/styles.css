@@ -151,6 +151,16 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
   color: #ff6b6b; background: rgba(255,77,79,.14); border: 1px solid rgba(255,77,79,.4); transition: .15s; }
 .hud-stop:hover { background: rgba(255,77,79,.28); }
 
+.word-inspector { flex-direction: column; align-items: center; gap: 8px; margin-top: 12px;
+  padding: 12px 18px; width: 100%; max-width: 560px; }
+.wi-text { width: 100%; text-align: center; padding: 6px 12px; border-radius: 10px;
+  border: 1px solid var(--edge-dim); background: rgba(0,0,0,.3); color: var(--accent-2); font-weight: 600; font-size: .95em; }
+.wi-row { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.wi-lbl { width: 42px; text-align: right; font-size: .82em; }
+.wi-num { width: 84px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--edge-dim);
+  background: rgba(0,0,0,.3); color: var(--text); font: 13px ui-monospace, monospace; text-align: center; }
+.wi-btn { width: 62px; padding: 5px 0; font-size: .78em; text-align: center; cursor: pointer; color: var(--text); border-radius: 10px; }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Graceful degradation: WebKitGTK builds without backdrop-filter get an opaque tint */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
