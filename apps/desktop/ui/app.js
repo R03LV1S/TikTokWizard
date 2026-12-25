@@ -324,6 +324,19 @@ $("#btn-pause-preview").addEventListener("click", pausePreview);
 $("#video-preview").style.cursor = "pointer";
 $("#video-preview").title = "Click to Play / Pause";
 $("#video-preview").addEventListener("click", togglePlayPause);
+$("#vp-vol-wrap").addEventListener("click", (e) => e.stopPropagation());
+$("#vp-vol").addEventListener("input", (e) => {
+  const audioEl = $("#sync-audio");
+  const v = Number(e.target.value);
+  if (audioEl) { audioEl.volume = v; audioEl.muted = v === 0; }
+  $("#vp-mute").textContent = v === 0 ? "🔇" : (v < 0.5 ? "🔉" : "🔊");
+});
+$("#vp-mute").addEventListener("click", () => {
+  const audioEl = $("#sync-audio");
+  if (!audioEl) return;
+  audioEl.muted = !audioEl.muted;
+  $("#vp-mute").textContent = audioEl.muted ? "🔇" : (audioEl.volume < 0.5 ? "🔉" : "🔊");
+});
 $("#btn-stop-preview").addEventListener("click", () => {
   stopPreview();
   const audioEl = $("#sync-audio");
