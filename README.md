@@ -20,23 +20,46 @@ TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensu
 
 ---
 
-## Installation
+## Easy Install (No Git Needed)
 
-### Prerequisites
+Follow these simple steps to get **TikTok Wizard** running on your computer:
+
+### Step 1: Download the app
+Click this link to download the ZIP file:  
+👉 **[Download TikTok Wizard (ZIP)](https://github.com/R03LV1S/TikTokWizard/archive/refs/heads/main.zip)**
+
+### Step 2: Unzip the folder
+1. Open your **Downloads** folder.
+2. Right-click **`TikTokWizard-main.zip`**.
+3. Click **Extract All...** → **Extract**.
+4. Open the new **`TikTokWizard-main`** folder.
+
+### Step 3: Start TikTok Wizard
+- **Windows:** Double-click **`Start TikTok Wizard.bat`**.
+- **macOS / Linux:** Open Terminal in that folder and run `sh run.sh`.
+
+That's it! On the very first run, the launcher sets up your Python environment, checks your GPU, builds the app, and asks if you want a **TikTok Wizard** shortcut on your Desktop.
+
+> **First-time note:** If Windows shows a blue "protected your PC" popup when double-clicking the launcher, click **More info** → **Run anyway**. The first song alignment also downloads AI models (~1–2 GB) automatically.
+
+<details>
+<summary><b>Prerequisites (if the launcher asks for a missing tool)</b></summary>
 
 | Tool | Why | Install |
 |---|---|---|
-| **Git** | Clone + auto-updates | https://git-scm.com/downloads |
 | **Rust** (via rustup) | Builds the desktop shell | https://rustup.rs |
 | **uv** (Python 3.11) | Manages the AI worker environment | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"` (Win) / `curl -LsSf https://astral.sh/uv/install.sh \| sh` (macOS/Linux) |
 | **FFmpeg** | Video rendering | `winget install ffmpeg` (Win) / `brew install ffmpeg` (macOS) / `apt install ffmpeg` (Linux) |
 
-> A NVIDIA GPU, Intel Arc GPU, or Apple Silicon Mac enables fast GPU alignment. CPU-only works too, just slower. The first alignment run downloads AI models (~1–2 GB) automatically.
+> A NVIDIA GPU, Intel Arc GPU, or Apple Silicon Mac enables fast GPU alignment. CPU-only works too, just slower.
+</details>
 
-### Install & launch
+<details>
+<summary><b>For developers (Git clone + auto-updates)</b></summary>
 
-**Windows** — double-click **`Start TikTok Wizard.bat`**, or from a terminal:
+If you prefer using Git so the launcher can auto-update itself on launch:
 
+**Windows:**
 ```bat
 git clone https://github.com/R03LV1S/TikTokWizard.git
 cd TikTokWizard
@@ -44,14 +67,12 @@ cd TikTokWizard
 ```
 
 **macOS / Linux:**
-
 ```sh
 git clone https://github.com/R03LV1S/TikTokWizard.git
 cd TikTokWizard
 sh run.sh
 ```
-
-The launcher handles everything else on first run: it checks for updates (`git pull`), syncs the Python environment, verifies your GPU stack, builds the app in release mode, and offers to place a **TikTok Wizard** shortcut on your Desktop. Subsequent launches are fast (incremental build) and self-update when a new version is pushed.
+</details>
 
 ---
 
