@@ -204,14 +204,7 @@ function stopPreview() {
   cancelAnimationFrame(previewRaf);
   wordChips.forEach((c) => c.el.classList.remove("playing"));
 }
-function playLinePreview(line) {
-  loadSyncAudio();
-  const audioEl = $("#sync-audio");
-  if (!audioEl || !audioEl.src) return;
-  const start = Math.max(0, (line.start_sec ?? 0) - 0.5);
-  previewEnd = (line.end_sec ?? start + 1) + 0.5;
-  audioEl.currentTime = start;
-  audioEl.play().catch(() => {});
+function startPlaybackLoop(audioEl) {
   cancelAnimationFrame(previewRaf);
   const tick = () => {
     const t = audioEl.currentTime;
@@ -224,6 +217,25 @@ function playLinePreview(line) {
   };
   previewRaf = requestAnimationFrame(tick);
 }
+function playLinePreview(line) {
+  loadSyncAudio();
+  const audioEl = $("#sync-audio");
+  if (!audioEl || !audioEl.src) return;
+  const start = Math.max(0, (line.start_sec ?? 0) - 0.5);
+  previewEnd = (line.end_sec ?? start + 1) + 0.5;
+  audioEl.currentTime = start;
+  audioEl.play().catch(() => {});
+  startPlaybackLoop(audioEl);
+}
+$("#btn-play-full").addEventListener("click", () => {
+  loadSyncAudio();
+  const audioEl = $("#sync-audio");
+  if (!audioEl || !audioEl.src) return;
+  previewEnd = null;
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {});
+  startPlaybackLoop(audioEl);
+});
 $("#btn-stop-preview").addEventListener("click", stopPreview);
 
 function renderSyncEditor() {
