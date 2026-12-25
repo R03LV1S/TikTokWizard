@@ -97,6 +97,7 @@ def _align(p: dict) -> dict:
         "engine": manifest.get("engine"),
         "engine_version": manifest.get("engine_version"),
         "lines": manifest.get("lines", []),
+        "words": manifest.get("words", []),
         "word_count": len(manifest.get("words", [])),
     }
 

@@ -104,6 +104,16 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
   filter: drop-shadow(0 1px 4px rgba(0,0,0,.85)); }
 @keyframes slide { 0% { left: -38%; } 100% { left: 100%; } }
 
+.word-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px;
+  border-bottom: 1px solid var(--edge-dim); }
+.word-line:last-child { border-bottom: none; }
+.word-ts { font: 11px/1 ui-monospace, monospace; color: var(--muted); min-width: 92px; }
+.word-chip { all: unset; cursor: pointer; padding: 4px 9px; border-radius: 999px; font-size: .88em;
+  background: var(--glass); border: 1px solid var(--edge-dim); transition: .15s; }
+.word-chip:hover { border-color: var(--accent-2); background: var(--glass-strong); }
+.word-chip.selected { border-color: var(--accent); background: rgba(255, 45, 111, .22); }
+.word-chip small { font-size: .72em; color: var(--muted); margin-left: 4px; }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Graceful degradation: WebKitGTK builds without backdrop-filter get an opaque tint */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

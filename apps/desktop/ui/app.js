@@ -154,7 +154,9 @@ $("#btn-align").addEventListener("click", async () => {
     $("#align-out").style.display = "none";
     $("#btn-go-editor").onclick = () => show("editor");
     $("#btn-go-render").onclick = () => show("render");
-    $("#editor-lines").value = res.lines.map((l) => `[${(l.start_sec ?? 0).toFixed(2)} -> ${(l.end_sec ?? 0).toFixed(2)}] ${l.text || ""}`).join("\n");
+    state.lines = res.lines || [];
+    state.words = res.words || [];
+    renderSyncEditor();
   } catch (e) {
     $("#align-out").textContent = `Error: ${e}`;
   } finally {
@@ -163,15 +165,69 @@ $("#btn-align").addEventListener("click", async () => {
   }
 });
 
+let selectedWord = null;
+function renderSyncEditor() {
+  const host = $("#editor-lines");
+  const lines = state.lines || [];
+  if (!lines.length) { host.textContent = "Run alignment first."; return; }
+  // Group words into lines if lines don't already embed words
+  const byLine = new Map();
+  for (const w of (state.words || [])) {
+    const li = w.line_index ?? 0;
+    if (!byLine.has(li)) byLine.set(li, []);
+    byLine.get(li).push(w);
+  }
+  host.innerHTML = "";
+  lines.forEach((line, idx) => {
+    if (!Array.isArray(line.words) || !line.words.length) line.words = byLine.get(idx) || [];
+    const row = document.createElement("div");
+    row.className = "word-line";
+    const ts = document.createElement("span");
+    ts.className = "word-ts";
+    ts.textContent = `${(line.start_sec ?? 0).toFixed(2)}–${(line.end_sec ?? 0).toFixed(2)}s`;
+    row.appendChild(ts);
+    const words = line.words.length ? line.words : [{ text: line.text || "", start_sec: line.start_sec ?? 0, end_sec: line.end_sec ?? 0 }];
+    words.forEach((w) => {
+      const chip = document.createElement("button");
+      chip.className = "word-chip" + (selectedWord === w ? " selected" : "");
+      chip.innerHTML = `${w.text || w.word || ""}<small>${(w.start_sec ?? 0).toFixed(2)}</small>`;
+      chip.onclick = () => selectWord(w, line);
+      row.appendChild(chip);
+    });
+    host.appendChild(row);
+  });
+}
+
+function selectWord(w, line) {
+  selectedWord = w;
+  const bar = $("#word-inspector");
+  bar.style.display = "flex";
+  $("#wi-text").textContent = w.text || w.word || "";
+  $("#wi-start").value = (w.start_sec ?? 0).toFixed(2);
+  $("#wi-end").value = (w.end_sec ?? 0).toFixed(2);
+  const apply = () => {
+    w.start_sec = Math.max(0, Number($("#wi-start").value) || 0);
+    w.end_sec = Math.max(w.start_sec + 0.03, Number($("#wi-end").value) || w.start_sec + 0.03);
+    if (line.words?.length) {
+      line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
+      line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
+    }
+    renderSyncEditor();
+  };
+  $("#wi-start").onchange = apply;
+  $("#wi-end").onchange = apply;
+  $("#wi-s-minus").onclick = () => { $("#wi-start").value = Math.max(0, (Number($("#wi-start").value) || 0) - 0.05).toFixed(2); apply(); };
+  $("#wi-s-plus").onclick = () => { $("#wi-start").value = ((Number($("#wi-start").value) || 0) + 0.05).toFixed(2); apply(); };
+  $("#wi-e-minus").onclick = () => { $("#wi-end").value = Math.max(0.03, (Number($("#wi-end").value) || 0) - 0.05).toFixed(2); apply(); };
+  $("#wi-e-plus").onclick = () => { $("#wi-end").value = ((Number($("#wi-end").value) || 0) + 0.05).toFixed(2); apply(); };
+  renderSyncEditor();
+}
+
 $("#btn-save-editor").addEventListener("click", async () => {
-  if (!invoke || !state.ass) { $("#editor-status").textContent = "Run alignment first."; return; }
-  const lines = $("#editor-lines").value.split(/\r?\n/).map((row) => {
-    const m = row.match(/^\[(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)\]\s*(.*)$/);
-    return m ? { start_sec: Number(m[1]), end_sec: Number(m[2]), text: m[3] } : null;
-  }).filter(Boolean);
+  if (!invoke || !state.ass || !state.lines?.length) { $("#editor-status").textContent = "Run alignment first."; return; }
   try {
-    const res = await invoke("save_editor", { payload: { ass_path: state.ass, lines } });
-    $("#editor-status").textContent = `Saved ${res.line_count} lines to ${res.ass_path}`;
+    const res = await invoke("save_editor", { payload: { ass_path: state.ass, lines: state.lines } });
+    $("#editor-status").textContent = `✅ Saved ${res.line_count} lines to ${baseName(res.ass_path)}`;
   } catch (e) { $("#editor-status").textContent = `Error: ${e}`; }
 });
 
