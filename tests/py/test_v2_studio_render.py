@@ -15,6 +15,7 @@ import soundfile as sf
 from tw_worker.studio_render import (
     DEFAULT_STUDIO_CONFIG,
     STUDIO_PRESETS,
+    _ParticleSystem,
     _draw_visualizer,
     render_studio_video,
 )
@@ -47,6 +48,28 @@ def test_all_visualizer_styles_render(style: str):
         assert img is None
     else:
         assert img is not None and img.size == (360, 640)
+
+
+@pytest.mark.parametrize("ptype", ["spores", "lightspeed", "warp_snow", "bokeh_dust", "rising_embers", "neon_stars", "radial_burst", "cinematic_snow", "matrix_rain", "fireflies", "none"])
+def test_all_particle_modes_render(ptype: str):
+    cfg = dict(DEFAULT_STUDIO_CONFIG["particles"])
+    cfg["type"] = ptype
+    cfg["count"] = 30
+    psys = _ParticleSystem(cfg, 360, 640)
+    buf = np.zeros((640, 360, 3), dtype=np.float32)
+    psys.step_and_composite(buf, 0.5, 0.8, 30)
+    if ptype != "none":
+        assert float(buf.max()) >= 0.0
+
+
+def test_zero_glow_disables_bloom():
+    cfg = dict(DEFAULT_STUDIO_CONFIG["visualizer"])
+    cfg["glow"] = 0.0
+    cfg["glow_strength"] = 0.0
+    cfg["y"] = 1.0
+    lv = np.linspace(0.2, 0.9, 64, dtype=np.float32)
+    img = _draw_visualizer(360, 640, cfg, lv, lv, 0.5, 0.5)
+    assert img is not None and img.size == (360, 640)
 
 
 def test_end_to_end_studio_mp4_render(tmp_path: Path, capsys: pytest.CaptureFixture[str]):

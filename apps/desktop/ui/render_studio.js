@@ -23,7 +23,7 @@ const DEFAULT_CFG = {
   },
   lyrics: {
     style: "neon_glow", font: "Segoe UI", font_size: 76, bold: true, italic: false,
-    casing: "as_is", letter_spacing: 0.5,
+    casing: "as_is", letter_spacing: 0, word_spacing: 12,
     base_color: "#d8e4dc", highlight_color: "#7dff33", past_color: "#ffffff",
     pill_color: "#28c818", outline_color: "#000000", outline_width: 5,
     shadow_depth: 4, glow: 20, pop_scale: 1.22, max_width_pct: 88,
@@ -133,6 +133,7 @@ const VIZ_STYLES = [
 ];
 
 const deepClone = (o) => JSON.parse(JSON.stringify(o));
+const num = (v, d = 0) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) ? d : Number(v);
 const deepMerge = (base, over) => {
   const out = deepClone(base);
   if (!over || typeof over !== "object") return out;
@@ -201,6 +202,10 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
   function seedParticles() {
     particles = Array.from({ length: 400 }, () => ({
       x: Math.random(), y: Math.random(),
+      // 3D perspective coordinates for lightspeed / warp_snow
+      wx: (Math.random() - 0.5) * 2.2,
+      wy: (Math.random() - 0.5) * 2.2,
+      wz: 0.1 + Math.random() * 1.9,
       vx: (Math.random() - 0.5) * 0.0022,
       vy: -0.0012 - Math.random() * 0.0032,
       depth: 0.25 + Math.random() * 0.75,
@@ -280,9 +285,9 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
   }
 
   function updateAudioAnalysis(dt) {
-    const nBands = Math.max(24, Math.min(128, Number(cfg.visualizer.bands) || 64));
-    const sens = Math.max(0.3, Math.min(3.0, Number(cfg.visualizer.sensitivity) || 1.2));
-    const sm = Math.max(0, Math.min(0.95, Number(cfg.visualizer.smoothing) || 0.72));
+    const nBands = Math.max(24, Math.min(128, Math.round(num(cfg.visualizer.bands, 64))));
+    const sens = Math.max(0.3, Math.min(3.0, num(cfg.visualizer.sensitivity, 1.2)));
+    const sm = Math.max(0, Math.min(0.95, num(cfg.visualizer.smoothing, 0.72)));
     const decay = Math.max(0.08, 1 - sm);
     const playing = audioEl && !audioEl.paused;
 
@@ -379,11 +384,16 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     ctx.save();
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
-    // Camera zoom + beat shake
+    // Camera Slow Zoom + beat zoom + beat shake
     const bg = cfg.background, pt = cfg.particles, vz = cfg.visualizer, ly = cfg.lyrics, ov = cfg.overlays;
-    const zoom = 1 + bassLevel * (Number(bg.beat_zoom) || 0);
-    const shake = beatLevel * (Number(bg.beat_shake) || 0) * k;
-    if (zoom > 1.002 || shake > 0.2) {
+    const durForZoom = (audioEl && !audioEl.paused && audioEl.duration) ? audioEl.duration : 20;
+    const zoomProg = (audioEl && !audioEl.paused && audioEl.duration)
+      ? Math.min(1, t / durForZoom)
+      : (0.5 - 0.5 * Math.cos((simTime / 14) * Math.PI * 2));
+    const slowZoom = 1 + Math.max(0, num(bg.ken_burns, 1) - 1) * zoomProg;
+    const zoom = slowZoom + bassLevel * num(bg.beat_zoom, 0);
+    const shake = beatLevel * num(bg.beat_shake, 0) * k;
+    if (zoom > 1.001 || shake > 0.2) {
       ctx.translate(W / 2 + Math.sin(now * 0.04) * shake, H / 2 + Math.cos(now * 0.05) * shake);
       ctx.scale(zoom, zoom);
       ctx.translate(-W / 2, -H / 2);
@@ -393,43 +403,52 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     ctx.fillStyle = bg.bg_color || "#020603";
     ctx.fillRect(0, 0, W, H);
     const c1 = hexRgb(bg.color1), c2 = hexRgb(bg.color2);
-    const inten = (Number(bg.intensity) || 1) * (0.85 + bassLevel * 0.35 + beatLevel * 0.2);
-    const br = Math.max(0.1, Number(bg.brightness) || 0.72);
+    const inten = Math.max(0, num(bg.intensity, 1)) * (0.85 + bassLevel * 0.35 + beatLevel * 0.2);
+    const br = Math.max(0.05, num(bg.brightness, 0.72));
+    const sat = Math.max(0, num(bg.saturation, 1));
+    const blurPx = Math.max(0, num(bg.blur, 0)) * k;
+    const bgSpd = Math.max(0, num(bg.speed, 1));
 
     if (bg.mode === "video" && bgVid && bgVid.readyState >= 2) {
       ctx.save();
-      ctx.filter = `blur(${(bg.blur || 0) * k * 0.5}px) brightness(${br}) saturate(${bg.saturation || 1})`;
+      const bStr = blurPx > 0.1 ? `blur(${(blurPx * 0.6).toFixed(1)}px) ` : "";
+      ctx.filter = `${bStr}brightness(${br}) saturate(${sat})`;
       const sc = Math.max(W / bgVid.videoWidth, H / bgVid.videoHeight);
       const dw = bgVid.videoWidth * sc, dh = bgVid.videoHeight * sc;
       ctx.drawImage(bgVid, (W - dw) / 2, (H - dh) / 2, dw, dh);
       ctx.restore();
     } else if (bg.mode === "image" && bgImg) {
       ctx.save();
+      const bStr = blurPx > 0.1 ? `blur(${(blurPx * 0.6).toFixed(1)}px) ` : "";
       if (bg.fit_mode === "blur_pad" || bg.fit_mode === "mirror_pad") {
-        ctx.filter = `blur(${(bg.blur || 18) * k * 0.6}px) brightness(${br * 0.75}) saturate(${bg.saturation || 1})`;
+        ctx.filter = `${bStr}brightness(${br * 0.75}) saturate(${sat})`;
         const sbg = Math.max(W / bgImg.width, H / bgImg.height);
         ctx.drawImage(bgImg, (W - bgImg.width * sbg) / 2, (H - bgImg.height * sbg) / 2, bgImg.width * sbg, bgImg.height * sbg);
-        ctx.filter = `brightness(${br}) saturate(${bg.saturation || 1})`;
+        ctx.filter = `brightness(${br}) saturate(${sat})`;
         const sfg = Math.min(W / bgImg.width, H / bgImg.height);
         ctx.drawImage(bgImg, (W - bgImg.width * sfg) / 2, (H - bgImg.height * sfg) / 2, bgImg.width * sfg, bgImg.height * sfg);
       } else if (bg.fit_mode === "contain") {
-        ctx.filter = `brightness(${br}) saturate(${bg.saturation || 1})`;
+        ctx.filter = `${bStr}brightness(${br}) saturate(${sat})`;
         const sfg = Math.min(W / bgImg.width, H / bgImg.height);
         ctx.drawImage(bgImg, (W - bgImg.width * sfg) / 2, (H - bgImg.height * sfg) / 2, bgImg.width * sfg, bgImg.height * sfg);
       } else {
-        ctx.filter = `brightness(${br}) saturate(${bg.saturation || 1})`;
+        ctx.filter = `${bStr}brightness(${br}) saturate(${sat})`;
         const sc = Math.max(W / bgImg.width, H / bgImg.height);
         ctx.drawImage(bgImg, (W - bgImg.width * sc) / 2, (H - bgImg.height * sc) / 2, bgImg.width * sc, bgImg.height * sc);
       }
       ctx.restore();
     } else if (bg.mode === "gradient") {
+      ctx.save();
+      if (blurPx > 0.1) ctx.filter = `blur(${(blurPx * 0.5).toFixed(1)}px)`;
       const g = ctx.createLinearGradient(0, 0, W * 0.25, H);
       g.addColorStop(0, bg.color1); g.addColorStop(1, bg.color2);
-      ctx.globalAlpha = br; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      ctx.globalAlpha = br; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
     } else if (bg.mode === "twin_aurora") {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      const ts = simTime * (Number(bg.speed) || 1) * 1.15;
+      if (blurPx > 0.1) ctx.filter = `blur(${(blurPx * 0.4).toFixed(1)}px)`;
+      const ts = simTime * bgSpd * 1.15;
       const strips = 42;
       for (const side of [-1, 1]) {
         for (let i = 0; i < strips; i++) {
@@ -448,7 +467,6 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
           ctx.fillRect(cxP - rad, cyP - rad * 0.6, rad * 2, rad * 1.2);
         }
       }
-      // Floor bounce
       const fg = ctx.createRadialGradient(W / 2, H * 0.9, 10, W / 2, H * 0.9, W * 0.6);
       fg.addColorStop(0, `rgba(${c1[0]},${c1[1]},${c1[2]},${0.32 * inten * br})`);
       fg.addColorStop(1, "rgba(0,0,0,0)");
@@ -456,7 +474,8 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       ctx.restore();
     } else if (bg.mode === "nebula") {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
-      const ts = simTime * (Number(bg.speed) || 1) * 0.7;
+      if (blurPx > 0.1) ctx.filter = `blur(${(blurPx * 0.5).toFixed(1)}px)`;
+      const ts = simTime * bgSpd * 0.7;
       for (const [ox, oy, col] of [[0.32 + 0.14 * Math.sin(ts), 0.34 + 0.12 * Math.cos(ts * 0.8), c1], [0.68 + 0.14 * Math.cos(ts * 0.9), 0.62 + 0.12 * Math.sin(ts * 0.7), c2]]) {
         const g = ctx.createRadialGradient(W * ox, H * oy, 10, W * ox, H * oy, Math.max(W, H) * 0.44);
         g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.55 * inten * br})`);
@@ -465,6 +484,8 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       }
       ctx.restore();
     } else if (bg.mode === "cyber_grid") {
+      ctx.save();
+      if (blurPx > 0.1) ctx.filter = `blur(${(blurPx * 0.35).toFixed(1)}px)`;
       const hy = H * 0.56;
       const hg = ctx.createLinearGradient(0, hy - H * 0.18, 0, hy + H * 0.08);
       hg.addColorStop(0, "transparent"); hg.addColorStop(0.7, bg.color2 + "aa"); hg.addColorStop(1, "transparent");
@@ -472,62 +493,148 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       const sg = ctx.createLinearGradient(0, hy - W * 0.36, 0, hy);
       sg.addColorStop(0, bg.color1); sg.addColorStop(1, bg.color2);
       ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W / 2, hy - H * 0.11, W * 0.2, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = bg.color1; ctx.globalAlpha = 0.55 + beatLevel * 0.35; ctx.lineWidth = Math.max(1.5, 2 * k);
+      ctx.strokeStyle = bg.color1; ctx.globalAlpha = Math.min(1, (0.55 + beatLevel * 0.35) * inten); ctx.lineWidth = Math.max(1.5, 2 * k);
       for (let i = -10; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(W / 2, hy); ctx.lineTo(W / 2 + i * W * 0.16, H); ctx.stroke(); }
-      const scroll = (simTime * (Number(bg.speed) || 1) * 1.1) % 1;
+      const scroll = (simTime * bgSpd * 1.1) % 1;
       for (let i = 0; i < 14; i++) {
         const p = Math.pow((i + scroll) / 14, 2.2);
         const lyP = hy + p * (H - hy);
         ctx.beginPath(); ctx.moveTo(0, lyP); ctx.lineTo(W, lyP); ctx.stroke();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
-    // 2. Particles
-    if (pt.type !== "none" && pt.count > 0 && pt.opacity > 0.01) {
+    // 2. Particles (10 distinct modes incl. 3D Z-depth Lightspeed & Driving in Snow)
+    const ptCount = Math.round(num(pt.count, 140));
+    const ptOp = Math.max(0, Math.min(1, num(pt.opacity, 0.9)));
+    if (pt.type !== "none" && ptCount > 0 && ptOp > 0.01) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
-      const spd = (Number(pt.speed) || 1) * dt * 28;
-      const surge = 1 + beatLevel * (Number(pt.beat_pulse) || 0) * 0.9;
+      const ptSpd = Math.max(0.05, num(pt.speed, 0.9));
+      const ptSize = Math.max(0.2, num(pt.size, 1.0));
+      const ptBeat = Math.max(0, num(pt.beat_pulse, 0.65));
+      const spd = ptSpd * dt * 28;
+      const surge = 1 + beatLevel * ptBeat * 0.9;
       const pc1 = hexRgb(pt.color), pc2 = hexRgb(pt.color2);
-      if (pt.type === "radial_burst") {
+      const cnt = Math.min(particles.length, ptCount);
+
+      if (pt.type === "lightspeed" || pt.type === "warp_snow") {
+        // True 3D Z-depth perspective rushing towards camera
+        const cx3 = W * 0.5, cy3 = H * 0.5, fov = Math.min(W, H) * 0.62;
+        const zStep = dt * ptSpd * (pt.type === "lightspeed" ? 1.45 : 0.65) * surge;
+        for (let i = 0; i < cnt; i++) {
+          const p = particles[i];
+          const prevZ = p.wz;
+          p.wz -= zStep * (0.5 + 0.7 * p.depth);
+          if (pt.type === "warp_snow") {
+            p.wy += dt * 0.14 * ptSpd;
+            p.wx += Math.sin(p.phase + simTime * 1.4) * dt * 0.08;
+          }
+          if (p.wz <= 0.05) {
+            p.wx = (Math.random() - 0.5) * 2.2;
+            p.wy = (Math.random() - 0.5) * 2.2;
+            p.wz = 1.6 + Math.random() * 0.6;
+            continue;
+          }
+          const sx = cx3 + (p.wx / p.wz) * fov;
+          const sy = cy3 + (p.wy / p.wz) * fov;
+          if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) {
+            p.wx = (Math.random() - 0.5) * 2.2;
+            p.wy = (Math.random() - 0.5) * 2.2;
+            p.wz = 1.6 + Math.random() * 0.6;
+            continue;
+          }
+          const closeness = Math.max(0, Math.min(1, 1 - p.wz / 2.0));
+          const a = Math.min(1, ptOp * Math.pow(closeness, 0.75));
+          const col = p.mix > 0.6 ? pc2 : pc1;
+          if (pt.type === "lightspeed") {
+            const tailZ = Math.min(2.2, prevZ + zStep * 2.2);
+            const tx = cx3 + (p.wx / tailZ) * fov;
+            const ty = cy3 + (p.wy / tailZ) * fov;
+            ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${a * 0.9})`;
+            ctx.lineWidth = Math.max(1.2, (1.2 + closeness * 4.5) * ptSize * k);
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(sx, sy); ctx.stroke();
+            ctx.fillStyle = `rgba(255,255,255,${a})`;
+            ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.2, (1.0 + closeness * 2.6) * ptSize * k), 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Driving in Snow (3D): soft growing snowflakes rushing past camera
+            const rr = Math.max(2, (2.5 + Math.pow(closeness, 1.8) * 24) * ptSize * k);
+            const pg = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr);
+            pg.addColorStop(0, `rgba(255,255,255,${a})`);
+            pg.addColorStop(0.42, `rgba(${col[0]},${col[1]},${col[2]},${a * 0.75})`);
+            pg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if (pt.type === "radial_burst") {
         if (beatLevel > 0.42 && sparks.length < 220) {
           for (let i = 0; i < 14 + beatLevel * 18; i++) {
-            const a = Math.random() * Math.PI * 2, sp = (0.004 + Math.random() * 0.015) * (Number(pt.speed) || 1);
-            sparks.push({ x: 0.5, y: 0.45, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (W / H), a: 1, r: (2.5 + Math.random() * 4.5) * (Number(pt.size) || 1) * k });
+            const a = Math.random() * Math.PI * 2, sp = (0.005 + Math.random() * 0.016) * ptSpd;
+            sparks.push({ x: 0.5, y: 0.45, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (W / H), a: 1, r: (2.5 + Math.random() * 4.5) * ptSize * k });
           }
         }
         sparks = sparks.filter((s) => {
+          const px0 = s.x * W, py0 = s.y * H;
           s.x += s.vx; s.y += s.vy; s.vx *= 0.94; s.vy *= 0.94; s.a -= dt * 1.1;
           if (s.a <= 0.04) return false;
-          ctx.fillStyle = `rgba(${pc2[0]},${pc2[1]},${pc2[2]},${s.a * pt.opacity})`;
+          ctx.strokeStyle = `rgba(${pc1[0]},${pc1[1]},${pc1[2]},${s.a * ptOp * 0.7})`;
+          ctx.lineWidth = Math.max(1.5, s.r * 0.8);
+          ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(s.x * W, s.y * H); ctx.stroke();
+          ctx.fillStyle = `rgba(${pc2[0]},${pc2[1]},${pc2[2]},${s.a * ptOp})`;
           ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
           return true;
         });
       } else {
-        const cnt = Math.min(particles.length, Number(pt.count) || 120);
         for (let i = 0; i < cnt; i++) {
           const p = particles[i];
           const dirY = pt.type === "cinematic_snow" || pt.type === "matrix_rain" ? 1 : -1;
-          const multY = pt.type === "matrix_rain" ? 4.2 : (pt.type === "rising_embers" ? 2.4 : 1);
-          p.x = (p.x + (pt.type === "matrix_rain" ? 0 : (p.vx + Math.sin(p.phase + simTime) * 0.0008)) * spd * p.depth + 1) % 1;
+          const multY = pt.type === "matrix_rain" ? 4.4 : (pt.type === "rising_embers" ? 2.6 : (pt.type === "fireflies" ? 0.35 : 1));
+          const driftX = pt.type === "matrix_rain" ? 0
+            : (pt.type === "fireflies" ? Math.sin(p.phase + simTime * 1.4) * 0.0028
+            : (pt.type === "cinematic_snow" ? Math.sin(p.phase + simTime * 1.8) * 0.0018
+            : p.vx + Math.sin(p.phase + simTime) * 0.0008));
+          p.x = (p.x + driftX * spd * p.depth + 1) % 1;
           p.y = (p.y + Math.abs(p.vy) * dirY * multY * spd * surge * p.depth + 1) % 1;
           const px = p.x * W, py = p.y * H;
-          const tw = 0.4 + 0.6 * Math.abs(Math.sin(p.phase + simTime * 2.1));
-          const a = Math.min(1, pt.opacity * (0.28 + 0.72 * p.depth) * tw);
+          const tw = pt.type === "fireflies"
+            ? Math.pow(Math.max(0, Math.sin(p.phase + simTime * 2.2)), 3)
+            : (0.4 + 0.6 * Math.abs(Math.sin(p.phase + simTime * 2.1)));
+          const a = Math.min(1, ptOp * (0.28 + 0.72 * p.depth) * tw);
           const col = p.mix > 0.65 ? pc2 : pc1;
+
           if (pt.type === "matrix_rain") {
-            const len = 30 * p.depth * (Number(pt.size) || 1) * k;
+            const len = 34 * p.depth * ptSize * k;
             ctx.strokeStyle = `rgba(${pc1[0]},${pc1[1]},${pc1[2]},${a * 0.6})`; ctx.lineWidth = 2.5 * k;
             ctx.beginPath(); ctx.moveTo(px, py - len); ctx.lineTo(px, py); ctx.stroke();
             ctx.fillStyle = `rgba(${pc2[0]},${pc2[1]},${pc2[2]},${a})`; ctx.beginPath(); ctx.arc(px, py, 2.5 * k, 0, Math.PI * 2); ctx.fill();
           } else if (pt.type === "neon_stars") {
-            const arm = (5 + 10 * p.depth) * (Number(pt.size) || 1) * k * (0.8 + 0.3 * tw);
+            const arm = (6 + 12 * p.depth) * ptSize * k * (0.8 + 0.3 * tw);
             ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${a})`; ctx.lineWidth = Math.max(1.2, 2 * k);
             ctx.beginPath(); ctx.moveTo(px - arm, py); ctx.lineTo(px + arm, py); ctx.moveTo(px, py - arm); ctx.lineTo(px, py + arm); ctx.stroke();
-            ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(px, py, arm * 0.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(px, py, arm * 0.22, 0, Math.PI * 2); ctx.fill();
+          } else if (pt.type === "bokeh_dust") {
+            // Cinema lens bokeh rings with soft rim highlight
+            const rr = (22 + 24 * p.depth) * ptSize * k * (1 + beatLevel * ptBeat * 0.15);
+            ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${a * 0.16})`;
+            ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${a * 0.45})`;
+            ctx.lineWidth = Math.max(1.5, 2.2 * k);
+            ctx.stroke();
+          } else if (pt.type === "rising_embers") {
+            // Stretched glowing fire sparks with velocity tails
+            const tail = (10 + 18 * p.depth) * ptSize * k * surge;
+            ctx.strokeStyle = `rgba(${pc1[0]},${pc1[1]},${pc1[2]},${a * 0.75})`;
+            ctx.lineWidth = Math.max(1.5, (2.2 + 2.5 * p.depth) * ptSize * k);
+            ctx.beginPath(); ctx.moveTo(px, py + tail); ctx.lineTo(px, py); ctx.stroke();
+            ctx.fillStyle = `rgba(${pc2[0]},${pc2[1]},${pc2[2]},${a})`;
+            ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, 2.6 * p.depth * ptSize * k), 0, Math.PI * 2); ctx.fill();
+          } else if (pt.type === "cinematic_snow") {
+            const rr = (2.5 + 5.5 * p.depth) * ptSize * k;
+            ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${a * 0.85})`;
+            ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
           } else {
-            const baseR = pt.type === "bokeh_dust" ? 26 : (pt.type === "spores" && p.depth > 0.78 ? 22 : (pt.type === "cinematic_snow" ? 6 : 8));
-            const rr = baseR * (0.5 + 0.8 * p.depth) * (Number(pt.size) || 1) * k * (1 + beatLevel * (Number(pt.beat_pulse) || 0) * 0.2);
+            // Bio spores & fireflies
+            const baseR = pt.type === "spores" && p.depth > 0.78 ? 22 : 9;
+            const rr = baseR * (0.5 + 0.8 * p.depth) * ptSize * k * (1 + beatLevel * ptBeat * 0.2);
             const pg = ctx.createRadialGradient(px, py, 0, px, py, rr);
             pg.addColorStop(0, `rgba(255,255,255,${a})`);
             pg.addColorStop(0.28, `rgba(${col[0]},${col[1]},${col[2]},${a * 0.85})`);
@@ -540,19 +647,22 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     }
 
     // 3. Safety pad
-    const padH = H * (Number(ov.safety_pad_height) || 0);
-    if (padH > 1 && ov.safety_pad_opacity > 0) {
-      ctx.fillStyle = `rgba(0,0,0,${ov.safety_pad_opacity})`;
+    const padH = H * num(ov.safety_pad_height, 0);
+    const padOp = num(ov.safety_pad_opacity, 0);
+    if (padH > 1 && padOp > 0.005) {
+      ctx.fillStyle = `rgba(0,0,0,${padOp})`;
       ctx.fillRect(0, H - padH, W, padH);
     }
 
     // 4. Cover Art / Spinning Vinyl
     if (ov.cover_enabled) {
-      const sz = (Number(ov.cover_size) || 340) * k * (1 + bassLevel * (Number(ov.cover_beat_pulse) || 0));
-      const cxC = W * (Number(ov.cover_x) || 0.5), cyC = H * (Number(ov.cover_y) || 0.27);
+      const sz = num(ov.cover_size, 340) * k * (1 + bassLevel * num(ov.cover_beat_pulse, 0));
+      const cxC = W * num(ov.cover_x, 0.5), cyC = H * num(ov.cover_y, 0.27);
+      const spinRpm = num(ov.cover_spin_rpm, 0);
+      const covBorder = num(ov.cover_border, 0);
       ctx.save(); ctx.translate(cxC, cyC);
-      if (ov.cover_spin_rpm > 0) ctx.rotate(simTime * (Number(ov.cover_spin_rpm) * Math.PI / 30));
-      ctx.shadowColor = ov.cover_border_color || "#39ff14"; ctx.shadowBlur = 24 * k;
+      if (spinRpm > 0) ctx.rotate(simTime * (spinRpm * Math.PI / 30));
+      ctx.shadowColor = ov.cover_border_color || "#39ff14"; ctx.shadowBlur = covBorder > 0 ? 22 * k : 0;
       ctx.beginPath();
       if (ov.cover_shape === "circle" || ov.cover_shape === "vinyl") ctx.arc(0, 0, sz / 2, 0, Math.PI * 2);
       else if (ov.cover_shape === "rounded") ctx.roundRect(-sz / 2, -sz / 2, sz, sz, sz * 0.14);
@@ -572,108 +682,128 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         ctx.fillStyle = "#06070a"; ctx.beginPath(); ctx.arc(0, 0, sz * 0.065, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-      if (ov.cover_border > 0) { ctx.strokeStyle = ov.cover_border_color || "#39ff14"; ctx.lineWidth = Number(ov.cover_border) * k; ctx.stroke(); }
+      if (covBorder > 0) { ctx.strokeStyle = ov.cover_border_color || "#39ff14"; ctx.lineWidth = covBorder * k; ctx.stroke(); }
       ctx.restore();
     }
 
-    // 5. 17-Style HDR Visualizer
-    if (vz.type !== "none") {
+    // 5. 17-Style HDR Visualizer (exact 0 bloom disable + real multi-pass Bloom Strength)
+    const vzOp = Math.max(0, Math.min(1, num(vz.opacity, 0.96)));
+    if (vz.type !== "none" && vzOp > 0.005) {
       ctx.save();
-      ctx.globalAlpha = Number(vz.opacity) || 0.96;
-      const amp = (Number(vz.amplitude) || 190) * k;
-      const thick = Math.max(1.5, (Number(vz.thickness) || 5) * k);
-      const gap = (Number(vz.gap) || 4) * k;
-      const rad = (Number(vz.radius) || 250) * k + beatLevel * 8 * k;
-      const rot = (Number(vz.rotation) || 0) * Math.PI / 180;
-      const vcx = W * (Number(vz.x) || 0.5), vcy = H * (Number(vz.y) || 0.85);
+      const amp = num(vz.amplitude, 190) * k;
+      const thick = Math.max(1.5, num(vz.thickness, 5) * k);
+      const gap = Math.max(0, num(vz.gap, 4)) * k;
+      const rad = num(vz.radius, 250) * k + beatLevel * 8 * k;
+      const rot = num(vz.rotation, 0) * Math.PI / 180;
+      const vcx = W * num(vz.x, 0.5), vcy = H * num(vz.y, 0.85);
+      const glowPx = Math.max(0, num(vz.glow, 0));
+      const glowStr = Math.max(0, num(vz.glow_strength, 1.4));
+      const hasBloom = glowPx > 0.1 && glowStr > 0.01;
       const grad = ctx.createLinearGradient(0, vcy - amp, W, vcy + amp * 0.3);
       grad.addColorStop(0, vz.color1 || "#39ff14"); grad.addColorStop(1, vz.color2 || "#d4ff33");
-      ctx.strokeStyle = grad; ctx.fillStyle = grad;
-      ctx.shadowColor = vz.color1 || "#39ff14"; ctx.shadowBlur = (Number(vz.glow) || 22) * k * (Number(vz.glow_strength) || 1.4) * 0.7;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
 
       const lv = smoothLevels.subarray(0, nBands);
-      if (vz.type === "glow_wave" || vz.type === "dual_wave" || vz.type === "curved_ribbon") {
-        const vals = vz.mirror ? [...Array.from(lv).reverse(), ...lv] : Array.from(lv);
-        const m = vals.length;
-        const traceWave = (mult, offY) => {
-          ctx.beginPath();
-          for (let i = 0; i < m; i++) {
-            const x = i * W / (m - 1);
-            const y = vcy - vals[i] * amp * mult + offY;
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      const drawVizGeometry = () => {
+        if (vz.type === "glow_wave" || vz.type === "dual_wave" || vz.type === "curved_ribbon") {
+          const vals = vz.mirror ? [...Array.from(lv).reverse(), ...lv] : Array.from(lv);
+          const m = vals.length;
+          const traceWave = (mult, offY) => {
+            ctx.beginPath();
+            for (let i = 0; i < m; i++) {
+              const x = i * W / (m - 1);
+              const y = vcy - vals[i] * amp * mult + offY;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+          };
+          if (vz.type === "glow_wave" && vz.under_fill) {
+            traceWave(1, 0); ctx.lineTo(W, vcy); ctx.lineTo(0, vcy); ctx.closePath();
+            const ug = ctx.createLinearGradient(0, vcy - amp, 0, vcy);
+            ug.addColorStop(0, (vz.color1 || "#39ff14") + "55"); ug.addColorStop(1, "transparent");
+            ctx.fillStyle = ug; ctx.fill(); ctx.fillStyle = grad;
           }
-        };
-        if (vz.type === "glow_wave" && vz.under_fill) {
-          traceWave(1, 0); ctx.lineTo(W, vcy); ctx.lineTo(0, vcy); ctx.closePath();
-          const ug = ctx.createLinearGradient(0, vcy - amp, 0, vcy);
-          ug.addColorStop(0, (vz.color1 || "#39ff14") + "55"); ug.addColorStop(1, "transparent");
-          ctx.fillStyle = ug; ctx.fill(); ctx.fillStyle = grad;
-        }
-        if (vz.type === "glow_wave" && vz.floor_reflection) {
-          ctx.save(); ctx.globalAlpha *= 0.32; ctx.lineWidth = thick * 0.75; traceWave(-0.42, 0); ctx.stroke(); ctx.restore();
-        }
-        if (vz.type === "dual_wave") {
-          ctx.lineWidth = thick; traceWave(1, 0); ctx.stroke();
-          ctx.save(); ctx.globalAlpha *= 0.65; ctx.lineWidth = thick * 0.7; traceWave(-0.72, 0); ctx.stroke(); ctx.restore();
-        } else if (vz.type === "curved_ribbon") {
-          for (const [oy, a] of [[-10 * k, 0.4], [0, 1], [10 * k, 0.4]]) {
-            ctx.save(); ctx.globalAlpha *= a; ctx.lineWidth = thick * 1.45; traceWave(1, oy); ctx.stroke(); ctx.restore();
+          if (vz.type === "glow_wave" && vz.floor_reflection) {
+            ctx.save(); ctx.globalAlpha *= 0.32; ctx.lineWidth = thick * 0.75; traceWave(-0.42, 0); ctx.stroke(); ctx.restore();
+          }
+          if (vz.type === "dual_wave") {
+            ctx.lineWidth = thick; traceWave(1, 0); ctx.stroke();
+            ctx.save(); ctx.globalAlpha *= 0.65; ctx.lineWidth = thick * 0.7; traceWave(-0.72, 0); ctx.stroke(); ctx.restore();
+          } else if (vz.type === "curved_ribbon") {
+            for (const [oy, a] of [[-10 * k, 0.4], [0, 1], [10 * k, 0.4]]) {
+              ctx.save(); ctx.globalAlpha *= a; ctx.lineWidth = thick * 1.45; traceWave(1, oy); ctx.stroke(); ctx.restore();
+            }
+          } else {
+            ctx.lineWidth = thick; traceWave(1, 0); ctx.stroke();
+            ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = thick * 0.32; traceWave(1, 0); ctx.stroke();
+            ctx.strokeStyle = grad;
+          }
+        } else if (["bars", "mirror", "segmented_bars", "peak_dots", "sound_pillows"].includes(vz.type)) {
+          const pitch = W / nBands, bw = Math.max(2, pitch - gap);
+          for (let i = 0; i < nBands; i++) {
+            const x = i * pitch + gap / 2, bh = Math.max(bw, lv[i] * amp);
+            if (vz.type === "bars") { ctx.beginPath(); ctx.roundRect(x, vcy - bh, bw, bh, bw * 0.45); ctx.fill(); }
+            else if (vz.type === "mirror") { ctx.beginPath(); ctx.roundRect(x, vcy - bh / 2, bw, bh, bw * 0.45); ctx.fill(); }
+            else if (vz.type === "segmented_bars") {
+              const segs = 12, sh = Math.max(2, amp / segs - 3 * k), act = Math.round(lv[i] * segs);
+              for (let s = 0; s < act; s++) { ctx.beginPath(); ctx.roundRect(x, vcy - (s + 1) * (sh + 3 * k), bw, sh, 2 * k); ctx.fill(); }
+            } else if (vz.type === "peak_dots") {
+              ctx.beginPath(); ctx.roundRect(x, vcy - bh, bw, bh, bw * 0.45); ctx.fill();
+              const py = vcy - Math.max(bh, peakLevels[i] * amp) - bw * 0.8 - 4 * k;
+              ctx.save(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + bw / 2, py, bw * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            } else {
+              ctx.beginPath(); ctx.roundRect(x, vcy - bh, bw, bw * 1.9, bw * 0.5); ctx.fill();
+            }
+          }
+        } else if (vz.type === "crosshair_bars") {
+          const half = Math.floor(nBands / 2), step = (W * 0.48) / Math.max(1, half), bw = Math.max(2, step - gap);
+          for (let i = 0; i < half; i++) {
+            const bh = Math.max(3, lv[i] * amp);
+            ctx.beginPath(); ctx.roundRect(vcx - (i + 1) * step, vcy - bh / 2, bw, bh, bw * 0.4); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(vcx + i * step, vcy - bh / 2, bw, bh, bw * 0.4); ctx.fill();
           }
         } else {
-          ctx.lineWidth = thick; traceWave(1, 0); ctx.stroke();
-          ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = thick * 0.32; traceWave(1, 0); ctx.stroke();
-        }
-      } else if (["bars", "mirror", "segmented_bars", "peak_dots", "sound_pillows"].includes(vz.type)) {
-        const pitch = W / nBands, bw = Math.max(2, pitch - gap);
-        for (let i = 0; i < nBands; i++) {
-          const x = i * pitch + gap / 2, bh = Math.max(bw, lv[i] * amp);
-          if (vz.type === "bars") { ctx.beginPath(); ctx.roundRect(x, vcy - bh, bw, bh, bw * 0.45); ctx.fill(); }
-          else if (vz.type === "mirror") { ctx.beginPath(); ctx.roundRect(x, vcy - bh / 2, bw, bh, bw * 0.45); ctx.fill(); }
-          else if (vz.type === "segmented_bars") {
-            const segs = 12, sh = Math.max(2, amp / segs - 3 * k), act = Math.round(lv[i] * segs);
-            for (let s = 0; s < act; s++) { ctx.beginPath(); ctx.roundRect(x, vcy - (s + 1) * (sh + 3 * k), bw, sh, 2 * k); ctx.fill(); }
-          } else if (vz.type === "peak_dots") {
-            ctx.beginPath(); ctx.roundRect(x, vcy - bh, bw, bh, bw * 0.45); ctx.fill();
-            const py = vcy - Math.max(bh, peakLevels[i] * amp) - bw * 0.8 - 4 * k;
-            ctx.save(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + bw / 2, py, bw * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          } else {
-            ctx.beginPath(); ctx.roundRect(x, vcy - bh, bw, bw * 1.9, bw * 0.5); ctx.fill();
+          const vals = vz.mirror ? [...Array.from(lv), ...Array.from(lv).reverse()] : Array.from(lv);
+          const m = vals.length, sign = vz.inward ? -1 : 1;
+          ctx.beginPath();
+          for (let i = 0; i < m; i++) {
+            const ang = rot - Math.PI / 2 + (i / m) * Math.PI * 2;
+            const v = vals[i], ca = Math.cos(ang), sa = Math.sin(ang);
+            const r1 = rad + sign * v * amp;
+            if (vz.type === "circle" || vz.type === "radial_rays") {
+              const r0 = vz.type === "radial_rays" ? rad * 0.86 : rad;
+              ctx.lineWidth = vz.type === "radial_rays" ? Math.max(1.5, thick * 0.65) : thick;
+              ctx.beginPath(); ctx.moveTo(vcx + ca * r0, vcy + sa * r0); ctx.lineTo(vcx + ca * r1, vcy + sa * r1); ctx.stroke();
+            } else if (vz.type === "dots") {
+              ctx.beginPath(); ctx.arc(vcx + ca * r1, vcy + sa * r1, Math.max(2, thick * (0.55 + 0.85 * v)), 0, Math.PI * 2); ctx.fill();
+            } else if (vz.type === "center_flower") {
+              ctx.lineWidth = thick * 0.8;
+              ctx.beginPath(); ctx.moveTo(vcx + ca * rad, vcy + sa * rad); ctx.lineTo(vcx + ca * r1, vcy + sa * r1); ctx.stroke();
+              ctx.beginPath(); ctx.arc(vcx + ca * r1, vcy + sa * r1, Math.max(3, thick * (0.7 + 1.1 * v)), 0, Math.PI * 2); ctx.fill();
+            } else {
+              const rs = vz.type === "starburst" ? (i % 2 === 0 ? rad * 0.72 : rad + v * amp * 1.35) : r1;
+              const px = vcx + ca * rs, py = vcy + sa * rs;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
           }
+          if (["ring", "polygon_mesh", "starburst"].includes(vz.type)) { ctx.closePath(); ctx.lineWidth = thick; ctx.stroke(); }
         }
-      } else if (vz.type === "crosshair_bars") {
-        const half = Math.floor(nBands / 2), step = (W * 0.48) / Math.max(1, half), bw = Math.max(2, step - gap);
-        for (let i = 0; i < half; i++) {
-          const bh = Math.max(3, lv[i] * amp);
-          ctx.beginPath(); ctx.roundRect(vcx - (i + 1) * step, vcy - bh / 2, bw, bh, bw * 0.4); ctx.fill();
-          ctx.beginPath(); ctx.roundRect(vcx + i * step, vcy - bh / 2, bw, bh, bw * 0.4); ctx.fill();
-        }
-      } else {
-        const vals = vz.mirror ? [...Array.from(lv), ...Array.from(lv).reverse()] : Array.from(lv);
-        const m = vals.length, sign = vz.inward ? -1 : 1;
-        ctx.beginPath();
-        for (let i = 0; i < m; i++) {
-          const ang = rot - Math.PI / 2 + (i / m) * Math.PI * 2;
-          const v = vals[i], ca = Math.cos(ang), sa = Math.sin(ang);
-          const r1 = rad + sign * v * amp;
-          if (vz.type === "circle" || vz.type === "radial_rays") {
-            const r0 = vz.type === "radial_rays" ? rad * 0.86 : rad;
-            ctx.lineWidth = vz.type === "radial_rays" ? Math.max(1.5, thick * 0.65) : thick;
-            ctx.beginPath(); ctx.moveTo(vcx + ca * r0, vcy + sa * r0); ctx.lineTo(vcx + ca * r1, vcy + sa * r1); ctx.stroke();
-          } else if (vz.type === "dots") {
-            ctx.beginPath(); ctx.arc(vcx + ca * r1, vcy + sa * r1, Math.max(2, thick * (0.55 + 0.85 * v)), 0, Math.PI * 2); ctx.fill();
-          } else if (vz.type === "center_flower") {
-            ctx.lineWidth = thick * 0.8;
-            ctx.beginPath(); ctx.moveTo(vcx + ca * rad, vcy + sa * rad); ctx.lineTo(vcx + ca * r1, vcy + sa * r1); ctx.stroke();
-            ctx.beginPath(); ctx.arc(vcx + ca * r1, vcy + sa * r1, Math.max(3, thick * (0.7 + 1.1 * v)), 0, Math.PI * 2); ctx.fill();
-          } else {
-            const rs = vz.type === "starburst" ? (i % 2 === 0 ? rad * 0.72 : rad + v * amp * 1.35) : r1;
-            const px = vcx + ca * rs, py = vcy + sa * rs;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-        }
-        if (["ring", "polygon_mesh", "starburst"].includes(vz.type)) { ctx.closePath(); ctx.lineWidth = thick; ctx.stroke(); }
+      };
+
+      ctx.strokeStyle = grad; ctx.fillStyle = grad;
+      if (hasBloom) {
+        // Additive multi-pass bloom scaled by glow_strength
+        const passes = glowStr > 1.35 ? 2 : 1;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.shadowColor = vz.color1 || "#39ff14";
+        ctx.shadowBlur = glowPx * k * 1.15;
+        ctx.globalAlpha = Math.min(1, vzOp * Math.min(1, glowStr * 0.55));
+        for (let p = 0; p < passes; p++) drawVizGeometry();
+        ctx.restore();
       }
+      ctx.globalAlpha = vzOp;
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+      drawVizGeometry();
       ctx.restore();
     }
 
@@ -692,7 +822,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       ctx.restore();
     }
     if (ov.progress_enabled) {
-      const pw = W * (Number(ov.progress_width) || 0.72), px0 = (W - pw) / 2, py = H * (Number(ov.progress_y) || 0.905);
+      const pw = W * num(ov.progress_width, 0.72), px0 = (W - pw) / 2, py = H * num(ov.progress_y, 0.905);
       const dur = audioEl?.duration || 180;
       const frac = audioEl && audioEl.duration ? Math.min(1, t / audioEl.duration) : ((simTime % 30) / 30);
       ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(px0, py - 2.5 * k, pw, 5 * k, 5 * k); ctx.fill();
@@ -709,15 +839,15 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         mid_left: [W * 0.055, H / 2, "left"], mid_center: [W / 2, H / 2, "center"], mid_right: [W * 0.945, H / 2, "right"],
         bot_left: [W * 0.055, H * 0.875, "left"], bot_center: [W / 2, H * 0.875, "center"], bot_right: [W * 0.945, H * 0.875, "right"],
       };
-      const [hx, hy, al] = anchors[ov.handle_anchor] || [W * ov.handle_x, H * ov.handle_y, "center"];
-      ctx.save(); ctx.globalAlpha = Number(ov.handle_opacity) || 0.82;
-      ctx.font = `700 ${(Number(ov.handle_size) || 26) * k}px "${ly.font}", sans-serif`;
+      const [hx, hy, al] = anchors[ov.handle_anchor] || [W * num(ov.handle_x, 0.94), H * num(ov.handle_y, 0.875), "center"];
+      ctx.save(); ctx.globalAlpha = num(ov.handle_opacity, 0.82);
+      ctx.font = `700 ${num(ov.handle_size, 26) * k}px "${ly.font}", sans-serif`;
       ctx.textAlign = al; ctx.textBaseline = "middle"; ctx.lineWidth = 4 * k; ctx.strokeStyle = "rgba(0,0,0,.8)";
       ctx.strokeText(ov.handle_text, hx, hy); ctx.fillStyle = ov.handle_color || "#e8f5ea"; ctx.fillText(ov.handle_text, hx, hy);
       ctx.restore();
     }
 
-    // 7. Synced Karaoke Typography
+    // 7. Synced Karaoke Typography (Two-Pass Z-Order + Word/Letter Spacing + First-Word Effects)
     let line = null, nextLine = null;
     if (state.lines?.length && audioEl && !audioEl.paused) {
       const idx = state.lines.findIndex((l) => t >= (l.start_sec ?? 0) - 0.12 && t <= (l.end_sec ?? 0) + 0.35);
@@ -732,13 +862,20 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       const ws = line.words?.length ? line.words : line.text.split(/\s+/).map((tx, i, a) => ({ text: tx, start_sec: i / a.length, end_sec: (i + 1) / a.length }));
       const demo = !audioEl || audioEl.paused;
       const dIdx = Math.floor(simTime * 1.9) % ws.length;
-      const fsz = (Number(ly.font_size) || 76) * k;
-      const lx = W * (Number(ly.x) || 0.5), lyY = H * (Number(ly.y) || 0.52);
+      const fsz = num(ly.font_size, 76) * k;
+      const lx = W * num(ly.x, 0.5), lyY = H * num(ly.y, 0.52);
+      const letterSp = num(ly.letter_spacing, 0) * k;
+      const wordSp = Math.max(0, num(ly.word_spacing, 12)) * k;
+      const lyGlow = Math.max(0, num(ly.glow, 0));
+      const lyOutline = Math.max(0, num(ly.outline_width, 0));
+      const lyShadow = Math.max(0, num(ly.shadow_depth, 0));
+      const popSc = Math.max(1, num(ly.pop_scale, 1.22));
       ctx.save();
       ctx.font = `${ly.italic ? "italic " : ""}${ly.bold ? "800" : "500"} ${fsz}px "${ly.font}", sans-serif`;
+      if ("letterSpacing" in ctx) ctx.letterSpacing = `${letterSp.toFixed(1)}px`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      const spW = ctx.measureText(" ").width;
-      const maxW = W * ((Number(ly.max_width_pct) || 88) / 100);
+      const spW = ctx.measureText(" ").width + wordSp;
+      const maxW = W * (num(ly.max_width_pct, 88) / 100);
       const rows = [[]]; let cw = 0;
       ws.forEach((w, i) => {
         const txt = applyCasing(w.text || w.word || "", ly.casing);
@@ -746,43 +883,57 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         if (rows[rows.length - 1].length && cw + spW + ww > maxW) { rows.push([{ w, txt, ww, i }]); cw = ww; }
         else { cw += (rows[rows.length - 1].length ? spW : 0) + ww; rows[rows.length - 1].push({ w, txt, ww, i }); }
       });
-      const rowH = fsz * 1.32, y0 = lyY - (rows.length - 1) * rowH / 2;
+      const rowH = fsz * 1.38, y0 = lyY - (rows.length - 1) * rowH / 2;
+
+      const drawWordItem = ({ w, txt, ww, i, x, ry, active, past, prog }) => {
+        ctx.save(); ctx.translate(x + ww / 2, ry);
+        if (active && ["word_pop", "word_bounce", "pill_box"].includes(ly.style)) {
+          ctx.scale(popSc, popSc);
+          if (ly.style === "word_bounce") ctx.translate(0, -Math.sin(prog * Math.PI) * 12 * k);
+        }
+        if (active && ly.style === "pill_box") {
+          ctx.fillStyle = ly.pill_color || "#ff2d6f";
+          ctx.beginPath(); ctx.roundRect(-ww / 2 - 14 * k, -fsz * 0.62, ww + 28 * k, fsz * 1.24, 16 * k); ctx.fill();
+        }
+        if (active && ["neon_glow", "word_pop", "pill_box", "word_bounce"].includes(ly.style) && lyGlow > 0.1) {
+          ctx.shadowColor = ly.highlight_color; ctx.shadowBlur = lyGlow * k * 1.4;
+        } else if (lyShadow > 0.1) {
+          ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = lyShadow * k * 2;
+          ctx.shadowOffsetX = lyShadow * k * 0.6; ctx.shadowOffsetY = lyShadow * k * 0.6;
+        } else {
+          ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+        }
+        if (lyOutline > 0.1) {
+          ctx.lineWidth = lyOutline * k * 2; ctx.strokeStyle = ly.outline_color || "#000"; ctx.strokeText(txt, 0, 0);
+        }
+        ctx.fillStyle = active ? ly.highlight_color : (past ? ly.past_color : ly.base_color);
+        ctx.fillText(txt, 0, 0);
+        if (active && ly.style === "underline") {
+          ctx.fillRect(-ww / 2, fsz * 0.56, ww, Math.max(3, 5 * k));
+        }
+        ctx.restore();
+      };
+
+      // Precompute layout & split into inactive (Pass 1) and active (Pass 2 on top!)
+      const passInactive = [], passActive = [];
       rows.forEach((r, ri) => {
         const tot = r.reduce((a, b) => a + b.ww, 0) + spW * Math.max(0, r.length - 1);
         let x = lx - tot / 2; const ry = y0 + ri * rowH;
         r.forEach(({ w, txt, ww, i }) => {
-          const active = demo ? i === dIdx : (t >= (w.start_sec ?? 0) && t <= (w.end_sec ?? 0));
-          const past = demo ? i < dIdx : t > (w.end_sec ?? 0);
-          const prog = active ? (demo ? (simTime * 1.9) % 1 : Math.max(0, Math.min(1, (t - w.start_sec) / Math.max(0.02, w.end_sec - w.start_sec)))) : 0;
-          ctx.save(); ctx.translate(x + ww / 2, ry);
-          if (active && ["word_pop", "word_bounce", "pill_box"].includes(ly.style)) {
-            const sc = Number(ly.pop_scale) || 1.22;
-            ctx.scale(sc, sc);
-            if (ly.style === "word_bounce") ctx.translate(0, -Math.sin(prog * Math.PI) * 12 * k);
-          }
-          if (active && ly.style === "pill_box") {
-            ctx.fillStyle = ly.pill_color || "#ff2d6f";
-            ctx.beginPath(); ctx.roundRect(-ww / 2 - 12 * k, -fsz * 0.62, ww + 24 * k, fsz * 1.24, 14 * k); ctx.fill();
-          }
-          if (active && (ly.style === "neon_glow" || ly.style === "word_pop") && ly.glow > 0) {
-            ctx.shadowColor = ly.highlight_color; ctx.shadowBlur = Number(ly.glow) * k * 1.4;
-          } else if (ly.shadow_depth > 0) {
-            ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = Number(ly.shadow_depth) * k * 2;
-            ctx.shadowOffsetX = Number(ly.shadow_depth) * k * 0.6; ctx.shadowOffsetY = Number(ly.shadow_depth) * k * 0.6;
-          }
-          if (ly.outline_width > 0) {
-            ctx.lineWidth = Number(ly.outline_width) * k * 2; ctx.strokeStyle = ly.outline_color || "#000"; ctx.strokeText(txt, 0, 0);
-          }
-          ctx.fillStyle = active ? ly.highlight_color : (past ? ly.past_color : ly.base_color);
-          ctx.fillText(txt, 0, 0);
-          if (active && ly.style === "underline") {
-            ctx.fillRect(-ww / 2, fsz * 0.56, ww, Math.max(3, 5 * k));
-          }
-          ctx.restore();
+          const wStart = w.start_sec ?? 0, wEnd = w.end_sec ?? (wStart + 0.25);
+          const active = demo ? i === dIdx : ((t >= wStart && t <= wEnd) || (i === 0 && t >= wStart - 0.12 && t <= wEnd));
+          const past = demo ? i < dIdx : t > wEnd;
+          const prog = active ? (demo ? (simTime * 1.9) % 1 : Math.max(0, Math.min(1, (t - wStart) / Math.max(0.02, wEnd - wStart)))) : 0;
+          const item = { w, txt, ww, i, x, ry, active, past, prog };
+          if (active) passActive.push(item); else passInactive.push(item);
           x += ww + spW;
         });
       });
+      passInactive.forEach(drawWordItem);
+      passActive.forEach(drawWordItem);
+
       if (nextLine) {
+        if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
         ctx.font = `500 ${fsz * 0.6}px "${ly.font}", sans-serif`; ctx.fillStyle = (ly.base_color || "#fff") + "77";
         ctx.fillText(applyCasing(nextLine.text || "", ly.casing), lx, y0 + rows.length * rowH + fsz * 0.2);
       }
@@ -790,12 +941,14 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     }
 
     // 8. Post-FX
-    if (ov.tint_strength > 0.01) {
-      ctx.fillStyle = ov.tint_color || "#39ff14"; ctx.globalAlpha = Number(ov.tint_strength); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    const tintStr = num(ov.tint_strength, 0);
+    if (tintStr > 0.005) {
+      ctx.fillStyle = ov.tint_color || "#39ff14"; ctx.globalAlpha = tintStr; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
     }
-    if (ov.vignette > 0.01) {
+    const vig = num(ov.vignette, 0);
+    if (vig > 0.005) {
       const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.72);
-      vg.addColorStop(0, "transparent"); vg.addColorStop(1, `rgba(0,0,0,${ov.vignette})`);
+      vg.addColorStop(0, "transparent"); vg.addColorStop(1, `rgba(0,0,0,${vig})`);
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     }
     if (ov.beat_flash > 0.01 && beatLevel > 0.35) {
@@ -809,14 +962,16 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       const lh = H * Number(ov.letterbox); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, lh); ctx.fillRect(0, H - lh, W, lh);
     }
 
-    // Safe Zone Guide (preview only)
+    // Safe Zone Guide (preview only — shows where TikTok UI buttons & captions sit)
     if (safeZone && W < H) {
       ctx.save(); ctx.strokeStyle = "rgba(37,244,238,.65)"; ctx.setLineDash([8 * k, 6 * k]); ctx.lineWidth = 2 * k;
       ctx.strokeRect(W * 0.04, H * 0.12, W * 0.80, H * 0.68);
-      ctx.fillStyle = "rgba(255,45,111,.14)"; ctx.fillRect(W * 0.84, H * 0.38, W * 0.16, H * 0.46);
+      ctx.fillStyle = "rgba(255,45,111,.16)"; ctx.fillRect(W * 0.84, H * 0.38, W * 0.16, H * 0.46);
       ctx.fillRect(0, H * 0.84, W, H * 0.16);
-      ctx.setLineDash([]); ctx.fillStyle = "rgba(37,244,238,.9)"; ctx.font = `700 ${20 * k}px sans-serif`;
-      ctx.fillText("SAFE CONTENT ZONE", W * 0.06, H * 0.145);
+      ctx.setLineDash([]); ctx.fillStyle = "rgba(37,244,238,.92)"; ctx.font = `700 ${20 * k}px sans-serif`;
+      ctx.fillText("TIKTOK SAFE CONTENT ZONE", W * 0.06, H * 0.145);
+      ctx.fillStyle = "rgba(255,120,160,.9)"; ctx.font = `600 ${16 * k}px sans-serif`;
+      ctx.fillText("CAPTION / UI", W * 0.06, H * 0.875);
       ctx.restore();
     }
     ctx.restore();
@@ -828,36 +983,47 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     }
   }
 
-  // On-canvas direct drag positioning (Lyrics, Visualizer, Cover, Handle)
+  // On-canvas direct drag positioning (Lyrics, Visualizer, Cover) with hover cursor
   let dragObj = null;
+  function hitTestCanvas(nx, ny) {
+    const targets = [
+      ["lyrics", Math.abs(ny - num(cfg.lyrics.y, 0.52)) + Math.abs(nx - num(cfg.lyrics.x, 0.5)) * 0.4, 0.12],
+      ["viz", Math.abs(ny - num(cfg.visualizer.y, 0.85)) + Math.abs(nx - num(cfg.visualizer.x, 0.5)) * 0.3, 0.12],
+    ];
+    if (cfg.overlays.cover_enabled) targets.push(["cover", Math.hypot(nx - num(cfg.overlays.cover_x, 0.5), ny - num(cfg.overlays.cover_y, 0.27)), 0.18]);
+    return targets.filter((t) => t[1] < t[2]).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
+  }
   canvas.addEventListener("mousedown", (e) => {
     const r = canvas.getBoundingClientRect();
-    const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
-    const targets = [
-      ["lyrics", Math.abs(ny - cfg.lyrics.y) + Math.abs(nx - cfg.lyrics.x) * 0.4, 0.12],
-      ["viz", Math.abs(ny - cfg.visualizer.y) + Math.abs(nx - cfg.visualizer.x) * 0.3, 0.12],
-    ];
-    if (cfg.overlays.cover_enabled) targets.push(["cover", Math.hypot(nx - cfg.overlays.cover_x, ny - cfg.overlays.cover_y), 0.18]);
-    const hit = targets.filter((t) => t[1] < t[2]).sort((a, b) => a[1] - b[1])[0];
-    if (hit) dragObj = hit[0];
+    dragObj = hitTestCanvas((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    if (dragObj) canvas.style.cursor = "grabbing";
   });
   window.addEventListener("mousemove", (e) => {
-    if (!dragObj) return;
     const r = canvas.getBoundingClientRect();
+    if (!dragObj) {
+      if (e.target === canvas) {
+        const hit = hitTestCanvas((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+        canvas.style.cursor = hit ? "grab" : "default";
+      }
+      return;
+    }
     const nx = Math.max(0.05, Math.min(0.95, (e.clientX - r.left) / r.width));
-    const ny = Math.max(0.05, Math.min(0.95, (e.clientY - r.top) / r.height));
+    const nyMax = dragObj === "viz" ? 1.0 : 0.95;
+    const ny = Math.max(0.05, Math.min(nyMax, (e.clientY - r.top) / r.height));
     if (dragObj === "lyrics") { cfg.lyrics.x = Number(nx.toFixed(3)); cfg.lyrics.y = Number(ny.toFixed(3)); }
     else if (dragObj === "viz") { cfg.visualizer.x = Number(nx.toFixed(3)); cfg.visualizer.y = Number(ny.toFixed(3)); }
     else if (dragObj === "cover") { cfg.overlays.cover_x = Number(nx.toFixed(3)); cfg.overlays.cover_y = Number(ny.toFixed(3)); }
   });
-  window.addEventListener("mouseup", () => { if (dragObj) { dragObj = null; persist(); renderInspector(); } });
+  window.addEventListener("mouseup", () => { if (dragObj) { dragObj = null; canvas.style.cursor = "default"; persist(); renderInspector(); } });
 
-  // Inspector UI builders
+  // Inspector UI builders + SSOT slider value formatters
   const getPath = (obj, path) => path.split(".").reduce((a, k) => a?.[k], obj);
   const setPath = (obj, path, val) => { const ps = path.split("."), last = ps.pop(); ps.reduce((a, k) => a[k], obj)[last] = val; };
+  const FMT = {};
 
-  function sliderRow(label, path, min, max, step = 1, fmt = (v) => v) {
-    const val = Number(getPath(cfg, path) ?? min);
+  function sliderRow(label, path, min, max, step = 1, fmt = (v) => String(v)) {
+    FMT[path] = fmt;
+    const val = num(getPath(cfg, path), min);
     return `<label class="rs-row"><span>${label}</span><span class="rs-ctrl"><input type="range" data-p="${path}" min="${min}" max="${max}" step="${step}" value="${val}" /><b class="rs-val">${fmt(val)}</b></span></label>`;
   }
   function colorRow(label, path) {
@@ -933,7 +1099,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         + sliderRow("Blur", "background.blur", 0, 50, 1, (v) => `${v}px`)
         + sliderRow("Brightness", "background.brightness", 0.2, 1.4, 0.02, (v) => `${Math.round(v * 100)}%`)
         + sliderRow("Saturation", "background.saturation", 0, 2, 0.05, (v) => `${Math.round(v * 100)}%`)
-        + sliderRow("Ken Burns Zoom", "background.ken_burns", 1, 1.4, 0.01, (v) => `${v.toFixed(2)}x`)
+        + sliderRow("Slow Zoom", "background.ken_burns", 1, 1.4, 0.01, (v) => `${v.toFixed(2)}x`)
         + sliderRow("Beat Zoom Pulse", "background.beat_zoom", 0, 0.15, 0.005, (v) => `${(v * 100).toFixed(1)}%`)
         + sliderRow("Beat Camera Shake", "background.beat_shake", 0, 24, 1, (v) => `${v}px`)
         + `</div>`;
@@ -949,7 +1115,19 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
       });
     } else if (activeTab === "particles") {
       body.innerHTML = `<div class="rs-group"><h3>Atmospheric Particles</h3>`
-        + selectRow("Effect Type", "particles.type", [["spores", "Bio Spores + Bokeh"], ["bokeh_dust", "Bokeh Dust"], ["rising_embers", "Rising Embers"], ["neon_stars", "4-Point Neon Stars"], ["radial_burst", "Beat Spark Burst"], ["cinematic_snow", "Cinematic Snow"], ["matrix_rain", "Matrix Rain"], ["fireflies", "Ambient Fireflies"], ["none", "Disabled"]])
+        + selectRow("Effect Type", "particles.type", [
+          ["spores", "Bio Spores + Bokeh"],
+          ["lightspeed", "Lightspeed Warp (3D)"],
+          ["warp_snow", "Driving in Snow (3D)"],
+          ["bokeh_dust", "Cinema Bokeh Orbs"],
+          ["rising_embers", "Rising Fire Embers"],
+          ["neon_stars", "4-Point Neon Stars"],
+          ["radial_burst", "Beat Spark Burst"],
+          ["cinematic_snow", "Falling Snow"],
+          ["matrix_rain", "Digital Rain"],
+          ["fireflies", "Ambient Fireflies"],
+          ["none", "Disabled"],
+        ])
         + colorRow("Primary Color", "particles.color")
         + colorRow("Spark / Core Color", "particles.color2")
         + sliderRow("Particle Count", "particles.count", 0, 320, 5, (v) => v)
@@ -970,7 +1148,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         + sliderRow("Bar Gap", "visualizer.gap", 0, 16, 0.5, (v) => `${v}px`)
         + sliderRow("Radial Radius", "visualizer.radius", 80, 440, 5, (v) => `${v}px`)
         + sliderRow("Rotation", "visualizer.rotation", -180, 180, 5, (v) => `${v}°`)
-        + sliderRow("Center Y", "visualizer.y", 0.1, 0.95, 0.01, (v) => `${Math.round(v * 100)}%`)
+        + sliderRow("Center Y", "visualizer.y", 0.1, 1.0, 0.01, (v) => `${Math.round(v * 100)}%`)
         + sliderRow("Bloom Blur", "visualizer.glow", 0, 44, 1, (v) => `${v}px`)
         + sliderRow("Bloom Strength", "visualizer.glow_strength", 0, 2.5, 0.05, (v) => v.toFixed(2))
         + sliderRow("Sensitivity", "visualizer.sensitivity", 0.3, 2.6, 0.05, (v) => `${v.toFixed(2)}x`)
@@ -986,6 +1164,8 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         + selectRow("Font Family", "lyrics.font", [["Segoe UI", "Segoe UI"], ["Montserrat", "Montserrat"], ["Impact", "Impact"], ["Arial", "Arial"], ["Georgia", "Georgia"], ["Trebuchet MS", "Trebuchet MS"], ["Verdana", "Verdana"], ["Consolas", "Consolas"], ["Chango", "Chango"], ["Anton", "Anton"]])
         + selectRow("Casing", "lyrics.casing", [["as_is", "As Typed"], ["upper", "ALL CAPS"], ["lower", "lowercase"], ["title", "Title Case"]])
         + sliderRow("Font Size", "lyrics.font_size", 28, 130, 2, (v) => `${v}px`)
+        + sliderRow("Word Spacing", "lyrics.word_spacing", 0, 60, 1, (v) => `${v}px`)
+        + sliderRow("Letter Spacing", "lyrics.letter_spacing", -4, 20, 0.5, (v) => `${v}px`)
         + sliderRow("Pop Scale", "lyrics.pop_scale", 1, 1.5, 0.02, (v) => `${v.toFixed(2)}x`)
         + colorRow("Active Word Color", "lyrics.highlight_color")
         + colorRow("Upcoming Color", "lyrics.base_color")
@@ -1065,15 +1245,7 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         setPath(cfg, path, val);
         const badge = el.parentElement?.querySelector(".rs-val");
         if (badge) {
-          if (path.includes("opacity") || path.includes("brightness") || path.includes("saturation") || path.includes("vignette") || path.includes("flash") || path.includes("scanlines") || path.includes("letterbox") || path.includes("grain") || path.includes("tint_strength") || path.includes("max_width") || path.endsWith(".y") || path.includes("beat_pulse") && path.includes("cover")) badge.textContent = `${Math.round(val * 100)}%`;
-          else if (path.includes("speed") || path.includes("sensitivity") || path.includes("size") && path.includes("particles") || path.includes("pop_scale") || path.includes("ken_burns")) badge.textContent = `${Number(val).toFixed(2)}x`;
-          else if (path.includes("bass_boost")) badge.textContent = `+${val} dB`;
-          else if (path.includes("reverb")) badge.textContent = `${val}%`;
-          else if (path.includes("rotation")) badge.textContent = `${val}°`;
-          else if (path.includes("rpm")) badge.textContent = `${val} rpm`;
-          else if (path.includes("trim_start")) badge.textContent = `${val}s`;
-          else if (path.includes("count") || path.includes("bands") || path.includes("crf")) badge.textContent = String(val);
-          else badge.textContent = typeof val === "number" ? (Number.isInteger(val) ? `${val}px` : val.toFixed(2)) : String(val);
+          badge.textContent = FMT[path] ? FMT[path](val) : String(val);
         }
         persist();
       });
@@ -1088,6 +1260,13 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     cfg.lyrics.x = 0.5; cfg.lyrics.y = 0.52;
     cfg.visualizer.x = 0.5; cfg.visualizer.y = 0.85;
     cfg.overlays.cover_x = 0.5; cfg.overlays.cover_y = 0.27;
+    persist(); renderInspector();
+  });
+  $("#rs-full-reset")?.addEventListener("click", () => {
+    cfg = deepClone(DEFAULT_CFG);
+    loadImageAsset(null, "bg");
+    loadImageAsset(null, "cover");
+    if ($("#rs-preset-badge")) $("#rs-preset-badge").textContent = "Emerald Plasma";
     persist(); renderInspector();
   });
 

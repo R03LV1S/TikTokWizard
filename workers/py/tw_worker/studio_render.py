@@ -90,7 +90,8 @@ DEFAULT_STUDIO_CONFIG: dict[str, Any] = {
         "bold": True,
         "italic": False,
         "casing": "as_is",
-        "letter_spacing": 0.5,
+        "letter_spacing": 0.0,
+        "word_spacing": 12.0,
         "base_color": "#d8e4dc",
         "highlight_color": "#7dff33",
         "past_color": "#ffffff",
@@ -553,6 +554,9 @@ class _ParticleSystem:
 
         self.x = rng.uniform(0, W, self.count).astype(np.float32)
         self.y = rng.uniform(0, H, self.count).astype(np.float32)
+        self.wx = rng.uniform(-1.1, 1.1, self.count).astype(np.float32)
+        self.wy = rng.uniform(-1.1, 1.1, self.count).astype(np.float32)
+        self.wz = rng.uniform(0.1, 2.0, self.count).astype(np.float32)
         self.vx = rng.uniform(-0.8, 0.8, self.count).astype(np.float32)
         self.vy = rng.uniform(-1.8, -0.35, self.count).astype(np.float32)
         self.depth = rng.uniform(0.25, 1.0, self.count).astype(np.float32)
@@ -612,6 +616,45 @@ class _ParticleSystem:
             return
         dt = (30.0 / float(max(1, fps))) * self.speed * self.scale
         surge = 1.0 + beat * self.beat_pulse * 0.9
+
+        if self.type in ("lightspeed", "warp_snow"):
+            cx3, cy3, fov = self.W * 0.5, self.H * 0.5, min(self.W, self.H) * 0.62
+            z_step = (1.0 / float(max(1, fps))) * self.speed * (1.45 if self.type == "lightspeed" else 0.65) * surge
+            img = Image.fromarray(np.clip(rgb_float, 0, 255).astype(np.uint8), "RGB")
+            draw = ImageDraw.Draw(img, "RGBA")
+            for i in range(self.count):
+                prev_z = float(self.wz[i])
+                self.wz[i] -= z_step * (0.5 + 0.7 * float(self.depth[i]))
+                if self.type == "warp_snow":
+                    self.wy[i] += (1.0 / float(max(1, fps))) * 0.14 * self.speed
+                if self.wz[i] <= 0.05:
+                    self.wx[i] = float(self.rng.uniform(-1.1, 1.1))
+                    self.wy[i] = float(self.rng.uniform(-1.1, 1.1))
+                    self.wz[i] = float(self.rng.uniform(1.6, 2.2))
+                    continue
+                sx = cx3 + (float(self.wx[i]) / float(self.wz[i])) * fov
+                sy = cy3 + (float(self.wy[i]) / float(self.wz[i])) * fov
+                if sx < -40 or sx > self.W + 40 or sy < -40 or sy > self.H + 40:
+                    self.wx[i] = float(self.rng.uniform(-1.1, 1.1))
+                    self.wy[i] = float(self.rng.uniform(-1.1, 1.1))
+                    self.wz[i] = float(self.rng.uniform(1.6, 2.2))
+                    continue
+                close = max(0.0, min(1.0, 1.0 - float(self.wz[i]) / 2.0))
+                a = int(255 * min(1.0, self.opacity * (close ** 0.75)))
+                rgb = self.c2 if self.color_mix[i] > 0.6 else self.c1
+                if self.type == "lightspeed":
+                    tail_z = min(2.2, prev_z + z_step * 2.2)
+                    tx = cx3 + (float(self.wx[i]) / tail_z) * fov
+                    ty = cy3 + (float(self.wy[i]) / tail_z) * fov
+                    lw = max(1, int(round((1.2 + close * 4.5) * self.size * self.scale)))
+                    draw.line([(tx, ty), (sx, sy)], fill=(*rgb, a), width=lw)
+                    rr = max(1.0, (1.0 + close * 2.4) * self.size * self.scale)
+                    draw.ellipse([sx - rr, sy - rr, sx + rr, sy + rr], fill=(255, 255, 255, a))
+                else:
+                    rr = max(2.0, (2.5 + (close ** 1.8) * 20.0) * self.size * self.scale)
+                    draw.ellipse([sx - rr, sy - rr, sx + rr, sy + rr], fill=(*rgb, int(a * 0.85)))
+            rgb_float[...] = np.asarray(img, dtype=np.float32)
+            return
 
         if self.type == "radial_burst":
             cx, cy = self.W * 0.5, self.H * 0.45
@@ -1040,66 +1083,74 @@ def _draw_karaoke_lyrics(
     font_pop = _resolve_font(font_name, int(round(fsize * pop_scale)), bold, italic) if style in ("word_pop", "word_bounce", "pill_box") else font
     draw = ImageDraw.Draw(canvas, "RGBA")
 
-    # Word wrap into visual rows
+    # Word wrap into visual rows (with explicit word_spacing)
     words = line["words"]
-    space_w = draw.textlength(" ", font=font)
-    rows: list[list[dict[str, Any]]] = [[]]
+    word_sp = max(0.0, float(lyr_cfg.get("word_spacing", 12.0))) * k
+    space_w = draw.textlength(" ", font=font) + word_sp
+    rows: list[list[tuple[int, dict[str, Any]]]] = [[]]
     cur_w = 0.0
-    for w in words:
+    for wi, w in enumerate(words):
         wt = _apply_casing(w["text"], casing)
         ww = draw.textlength(wt, font=font)
         if rows[-1] and cur_w + space_w + ww > max_w:
-            rows.append([w])
+            rows.append([(wi, w)])
             cur_w = ww
         else:
             cur_w += (space_w if rows[-1] else 0.0) + ww
-            rows[-1].append(w)
+            rows[-1].append((wi, w))
 
-    row_h = fsize * 1.32
+    row_h = fsize * 1.38
     y0 = cy - (len(rows) - 1) * row_h * 0.5
-    glow_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if (style in ("neon_glow", "word_pop") and glow_r > 1.0) else None
+    glow_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if (style in ("neon_glow", "word_pop", "pill_box", "word_bounce") and glow_r > 0.5) else None
     gd = ImageDraw.Draw(glow_layer, "RGBA") if glow_layer else None
 
+    def _draw_word(item: tuple[int, dict[str, Any], float, float, float, bool, bool, float]) -> None:
+        _wi, w, ww, x, ry, active, past, prog = item
+        wt = _apply_casing(w["text"], casing)
+        wx_c = x + ww * 0.5
+        if style == "pill_box" and active:
+            pad_x, pad_y = 14 * k, 8 * k
+            draw.rounded_rectangle([x - pad_x, ry - fsize * 0.62 - pad_y, x + ww + pad_x, ry + fsize * 0.58 + pad_y], radius=16 * k, fill=(*c_pill, 235))
+        use_font = font_pop if (active and style in ("word_pop", "word_bounce", "pill_box")) else font
+        bounce_y = -math.sin(prog * math.pi) * 12.0 * k if (active and style == "word_bounce") else 0.0
+        col = c_hi if active else (c_past if past else c_base)
+        if shadow_d > 0:
+            draw.text((wx_c + shadow_d, ry + bounce_y + shadow_d), wt, font=use_font, fill=(0, 0, 0, 175), anchor="mm")
+        if active and gd is not None:
+            gd.text((wx_c, ry + bounce_y), wt, font=use_font, fill=(*c_hi, 235), anchor="mm")
+        if style == "word_highlight" and active and 0.0 < prog < 1.0:
+            draw.text((wx_c, ry), wt, font=font, fill=(*c_base, 255), anchor="mm", stroke_width=outline_w, stroke_fill=(*c_out, 255))
+            bbox = draw.textbbox((wx_c, ry), wt, font=font, anchor="mm", stroke_width=outline_w)
+            cw = max(1, int(round((bbox[2] - bbox[0]) * prog)))
+            patch = Image.new("RGBA", (max(1, bbox[2] - bbox[0]), max(1, bbox[3] - bbox[1])), (0, 0, 0, 0))
+            ImageDraw.Draw(patch).text(((bbox[2] - bbox[0]) * 0.5, (bbox[3] - bbox[1]) * 0.5), wt, font=font, fill=(*c_hi, 255), anchor="mm", stroke_width=outline_w, stroke_fill=(*c_out, 255))
+            canvas.alpha_composite(patch.crop((0, 0, cw, patch.height)), (max(0, bbox[0]), max(0, bbox[1])))
+        else:
+            draw.text((wx_c, ry + bounce_y), wt, font=use_font, fill=(*col, 255), anchor="mm", stroke_width=outline_w, stroke_fill=(*c_out, 255))
+        if style == "underline" and active:
+            uy = ry + fsize * 0.62
+            draw.line([(x, uy), (x + ww, uy)], fill=(*c_hi, 255), width=max(3, int(5 * k)))
+
+    # Two-pass Z-order: draw inactive words first, then active word(s) on top
+    pass_inactive: list[tuple[int, dict[str, Any], float, float, float, bool, bool, float]] = []
+    pass_active: list[tuple[int, dict[str, Any], float, float, float, bool, bool, float]] = []
     for ri, r_words in enumerate(rows):
-        row_ws = [draw.textlength(_apply_casing(w["text"], casing), font=font) for w in r_words]
+        row_ws = [draw.textlength(_apply_casing(w["text"], casing), font=font) for _, w in r_words]
         total_rw = sum(row_ws) + space_w * max(0, len(r_words) - 1)
         x = cx - total_rw * 0.5
         ry = y0 + ri * row_h
-        for w, ww in zip(r_words, row_ws, strict=True):
-            wt = _apply_casing(w["text"], casing)
-            active = w["start_sec"] <= t <= w["end_sec"]
+        for (wi, w), ww in zip(r_words, row_ws, strict=True):
+            active = (w["start_sec"] <= t <= w["end_sec"]) or (wi == 0 and w["start_sec"] - 0.12 <= t <= w["end_sec"])
             past = t > w["end_sec"]
             prog = max(0.0, min(1.0, (t - w["start_sec"]) / max(0.02, w["end_sec"] - w["start_sec"]))) if active else (1.0 if past else 0.0)
-            wx_c = x + ww * 0.5
-
-            if style == "pill_box" and active:
-                pad_x, pad_y = 14 * k, 8 * k
-                draw.rounded_rectangle([x - pad_x, ry - fsize * 0.62 - pad_y, x + ww + pad_x, ry + fsize * 0.58 + pad_y], radius=16 * k, fill=(*c_pill, 235))
-
-            use_font = font_pop if (active and style in ("word_pop", "word_bounce", "pill_box")) else font
-            bounce_y = -math.sin(prog * math.pi) * 12.0 * k if (active and style == "word_bounce") else 0.0
-            col = c_hi if active else (c_past if past else c_base)
-
-            if shadow_d > 0:
-                draw.text((wx_c + shadow_d, ry + bounce_y + shadow_d), wt, font=use_font, fill=(0, 0, 0, 175), anchor="mm")
-            if active and gd is not None:
-                gd.text((wx_c, ry + bounce_y), wt, font=use_font, fill=(*c_hi, 235), anchor="mm")
-
-            if style == "word_highlight" and active and 0.0 < prog < 1.0:
-                draw.text((wx_c, ry), wt, font=font, fill=(*c_base, 255), anchor="mm", stroke_width=outline_w, stroke_fill=(*c_out, 255))
-                # Clip-wipe active highlight horizontally
-                bbox = draw.textbbox((wx_c, ry), wt, font=font, anchor="mm", stroke_width=outline_w)
-                cw = max(1, int(round((bbox[2] - bbox[0]) * prog)))
-                patch = Image.new("RGBA", (max(1, bbox[2] - bbox[0]), max(1, bbox[3] - bbox[1])), (0, 0, 0, 0))
-                ImageDraw.Draw(patch).text(((bbox[2] - bbox[0]) * 0.5, (bbox[3] - bbox[1]) * 0.5), wt, font=font, fill=(*c_hi, 255), anchor="mm", stroke_width=outline_w, stroke_fill=(*c_out, 255))
-                canvas.alpha_composite(patch.crop((0, 0, cw, patch.height)), (max(0, bbox[0]), max(0, bbox[1])))
-            else:
-                draw.text((wx_c, ry + bounce_y), wt, font=use_font, fill=(*col, 255), anchor="mm", stroke_width=outline_w, stroke_fill=(*c_out, 255))
-
-            if style == "underline" and active:
-                uy = ry + fsize * 0.62
-                draw.line([(x, uy), (x + ww, uy)], fill=(*c_hi, 255), width=max(3, int(5 * k)))
+            item = (wi, w, ww, x, ry, active, past, prog)
+            (pass_active if active else pass_inactive).append(item)
             x += ww + space_w
+
+    for it in pass_inactive:
+        _draw_word(it)
+    for it in pass_active:
+        _draw_word(it)
 
     if glow_layer is not None:
         hw, hh = max(16, W // 2), max(16, H // 2)
