@@ -166,8 +166,8 @@ $("#btn-align").addEventListener("click", async () => {
       + sRow("📝", "Synced", `${res.word_count} words · ${res.lines.length} lines`)
       + sRow("📄", "Subtitles", baseName(res.ass_path))
       + `<div style="display:flex;gap:10px;margin-top:12px">`
-      + `<button id="btn-go-editor" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Open Sync Editor →</button>`
-      + `<button id="btn-go-render" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Go to Render →</button></div>`;
+      + `<button id="btn-go-editor" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Open Sync Editor</button>`
+      + `<button id="btn-go-render" class="glass" style="padding:8px 16px;cursor:pointer;color:var(--text)">Go to Render</button></div>`;
     s.style.display = "block";
     $("#align-out").style.display = "none";
     $("#btn-go-editor").onclick = () => show("editor");
