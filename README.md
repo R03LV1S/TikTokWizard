@@ -1,4 +1,92 @@
-# TikTok Wizard V2 (2.0.0-alpha.1)
+# ✦ TikTok Wizard
+
+**Turn any song into a TikTok-ready lyric video — automatic word-level alignment, a visual sync editor, and a real-time 9:16 render studio.** Desktop app for Windows, macOS, and Linux.
+
+TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensus), aligns every lyric word to the beat, lets you fine-tune timing visually, and renders a polished vertical video with presets, particles, visualizers, and lyric animation — all locally on your machine.
+
+---
+
+## Features
+
+| Feature | What it does |
+|---|---|
+| 🎯 **Auto Alignment** | Greenfield v5.10 engine: vocal stem separation (BS-Roformer / Kim Vocal 2) → Whisper transcription → dual-CTC consensus → bidirectional triangulation. Word-level timestamps, fully offline. |
+| ✏️ **Sync Editor** | Drag-and-drop timeline, ±10/50 ms nudge buttons, 0.5× playback, manual mode, acoustic **Auto-Snap** to the vocal stem, and a live 9:16 preview while you edit. |
+| 🎬 **Render Studio** | Real-time Web Audio FFT preview with 10 presets, 17 visualizers, 7 lyric styles, particles, backdrop video/image, vinyl rig, Post-FX, and TikTok UI safe-zone overlay. Renders hardware-encoded 9:16 MP4 via FFmpeg. |
+| 🎙️ **Narration** | F5-TTS voice generation with an offline Windows SAPI fallback. |
+| ⚙️ **Settings** | Auto/GPU/CPU compute selection, stem-separator choice, bidirectional CTC toggle, cache & factory reset, system diagnostics. |
+
+**Supported inputs:** audio `.mp3` `.wav` `.flac` `.m4a` `.ogg` `.aac` `.opus` · lyrics `.txt` `.lrc` `.srt` `.ass`
+
+---
+
+## Installation
+
+### Prerequisites
+
+| Tool | Why | Install |
+|---|---|---|
+| **Git** | Clone + auto-updates | https://git-scm.com/downloads |
+| **Rust** (via rustup) | Builds the desktop shell | https://rustup.rs |
+| **uv** (Python 3.11) | Manages the AI worker environment | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"` (Win) / `curl -LsSf https://astral.sh/uv/install.sh \| sh` (macOS/Linux) |
+| **FFmpeg** | Video rendering | `winget install ffmpeg` (Win) / `brew install ffmpeg` (macOS) / `apt install ffmpeg` (Linux) |
+
+> A NVIDIA GPU, Intel Arc GPU, or Apple Silicon Mac enables fast GPU alignment. CPU-only works too, just slower. The first alignment run downloads AI models (~1–2 GB) automatically.
+
+### Install & launch
+
+**Windows** — double-click **`Start TikTok Wizard.bat`**, or from a terminal:
+
+```bat
+git clone https://github.com/R03LV1S/TikTokWizard.git
+cd TikTokWizard
+.\Start TikTok Wizard.bat
+```
+
+**macOS / Linux:**
+
+```sh
+git clone https://github.com/R03LV1S/TikTokWizard.git
+cd TikTokWizard
+sh run.sh
+```
+
+The launcher handles everything else on first run: it checks for updates (`git pull`), syncs the Python environment, verifies your GPU stack, builds the app in release mode, and offers to place a **TikTok Wizard** shortcut on your Desktop. Subsequent launches are fast (incremental build) and self-update when a new version is pushed.
+
+---
+
+## How to use
+
+The workflow is five steps, left-to-right along the dock at the bottom of the window:
+
+### 1. 📁 Projects — load a song
+Drop (or click to select) an **audio file** and its **lyrics file** (plain text, one line per lyric). Click **Run Alignment**. Finished jobs appear under *Saved Projects* so you can reopen them anytime.
+
+### 2. 🎯 Align — automatic word timing
+Watch the pipeline: **Stems → Whisper → Dual-CTC → Triangulate → Export**. Live logs and an elapsed timer are shown; you can stop a run at any time. When it finishes, a summary reports confidence and any warnings.
+
+### 3. ✏️ Editor — fix timing by eye and ear
+- **▶ Play** with the 9:16 live preview to hear lyrics land on the beat.
+- Drag word bubbles on the timeline, or use **Manual** mode with ±10/50 ms nudge buttons for frame-accurate fixes.
+- **✨ Auto-Snap** re-snaps a selected line acoustically against the vocal stem.
+- Click any word or line to edit the text; **Save** persists everything.
+
+### 4. 🎬 Render — make the video
+Pick a **Preset**, then fine-tune via the sidebar tabs: **Backdrop**, **Particles**, **Visualizer**, **Lyrics**, **FX & Cover**, **Export**. Drag elements on the canvas, toggle the 📱 **Safe Zone** (TikTok UI overlay), and hit **⚡ 10s Test Clip** for a fast preview before committing to **🎬 Render Full Video**. Output MP4 lands in your project folder with **Play Video** / **Open Folder** buttons.
+
+### 5. 🎙️ Narrate *(optional)*
+Type text and generate speech with F5-TTS (or the offline Windows SAPI fallback) for intros, outros, or voice-over.
+
+### ⚙️ Settings
+- **Compute Mode** — Auto (best GPU), Force GPU, or Force CPU.
+- **Stem Separator** — BS-Roformer (higher quality) or Kim Vocal 2 (faster).
+- **Bidirectional CTC Pass** — on by default; disables a second alignment pass for speed.
+- **Delete Cache & Logs** / **Factory Reset** — free disk space or wipe everything.
+- **System Diagnostics** — hardware and runtime report.
+
+---
+
+## Architecture
 
 Universal (Windows / macOS / Linux) desktop app. Clean-room repo; V1 is untouched at `Desktop\TikTokWizard`.
 
@@ -12,10 +100,16 @@ Universal (Windows / macOS / Linux) desktop app. Clean-room repo; V1 is untouche
 | Engine (imported from V1.0.0) | `workers/py/engine/src` | Greenfield v5.10 |
 | Contracts (SSOT) | `schemas/` | JSON Schema 2020-12 |
 
-## Gates (reproducible)
-```
+## Development gates (reproducible)
+
+```sh
 cargo test                                  # tw-core + tw-ipc
 uv run --no-project --with pytest pytest tests/py/test_v2_worker_contract.py -q
 cargo run -p tiktokwizard-desktop           # shell (needs icons: `cargo tauri icon`)
 ```
-Plan: `docs/PLAN.yaml`. Import provenance (sha256 per file): `docs/v1_import_provenance.json`.
+
+Plan: `docs/PLAN.yaml` · Import provenance (sha256 per file): `docs/v1_import_provenance.json`
+
+## License
+
+MIT — see [LICENSE](LICENSE).
