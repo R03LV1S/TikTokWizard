@@ -177,6 +177,72 @@ def _auto_heal(_: dict) -> dict:
     }
 
 
+def _snap_word(p: dict) -> dict:
+    _ensure_engine_path()
+    import numpy as np  # noqa: PLC0415
+    import soundfile as sf  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+    from src.align.mms_fa import extract_emissions_chunked, get_mms_fa, romanized_to_ids  # noqa: PLC0415
+    from src.align_v2.ctc_engine import align_global_words_bidirectional  # noqa: PLC0415
+    from src.core.hardware import get_torch_device  # noqa: PLC0415
+
+    word = str(p.get("word") or "").strip()
+    if not word:
+        raise ValueError("empty word")
+    old_s = float(p["start_sec"])
+    old_e = float(p["end_sec"])
+    win_pad = float(p.get("pad_sec", 1.5))
+
+    # Prefer cached vocal stem next to ass_path, fall back to original audio
+    audio_src = None
+    if p.get("ass_path"):
+        stems_dir = Path(p["ass_path"]).parent / "stems"
+        if stems_dir.is_dir():
+            for pat in ("*(Vocals)*.wav", "original_mix_vocal_band.wav", "*.wav"):
+                hits = sorted(stems_dir.glob(pat))
+                if hits:
+                    audio_src = hits[0]
+                    break
+    if audio_src is None:
+        audio_src = Path(p["audio_path"])
+    if not audio_src.is_file():
+        raise FileNotFoundError(f"audio not found: {audio_src}")
+
+    info = sf.info(str(audio_src))
+    sr = info.samplerate
+    dur = info.frames / sr
+    win_s = max(0.0, old_s - win_pad)
+    win_e = min(dur, old_e + win_pad)
+    data, _ = sf.read(str(audio_src), start=int(win_s * sr), stop=int(win_e * sr), dtype="float32", always_2d=True)
+    mono = data.mean(axis=1)
+    if sr != 16000:
+        import soxr  # noqa: PLC0415
+        mono = soxr.resample(mono, sr, 16000)
+        sr = 16000
+
+    device = get_torch_device()
+    em = extract_emissions_chunked(torch.from_numpy(np.ascontiguousarray(mono)), sr=sr, device=device)
+    _, mms_dict, blank_id, star_id = get_mms_fa()
+    ids = romanized_to_ids(word.lower(), mms_dict) or [mms_dict.get("a", 1)]
+    spf = (win_e - win_s) / max(1, int(em.shape[-2]))
+    res = align_global_words_bidirectional(em, [ids], blank_id=blank_id, star_id=star_id, sec_per_frame=spf)
+    wp = res[0].posterior
+    new_s = round(win_s + wp.start_frame * spf, 2)
+    new_e = round(max(new_s + 0.04, win_s + wp.end_frame * spf), 2)
+    old_conf = float(p.get("old_conf") or 0.0)
+    new_conf = round(float(wp.confidence), 3)
+    return {
+        "word": word,
+        "start_sec": new_s,
+        "end_sec": new_e,
+        "old_conf": round(old_conf, 3),
+        "new_conf": new_conf,
+        "delta_conf": round(new_conf - old_conf, 3),
+        "discrepancy": bool(res[0].discrepancy),
+        "source": audio_src.name,
+    }
+
+
 HANDLERS: dict[str, Callable[[dict], dict]] = {
     "ping": lambda p: {"pong": True, "echo": p},
     "capabilities": _caps,
@@ -185,6 +251,7 @@ HANDLERS: dict[str, Callable[[dict], dict]] = {
     "narrate": _narrate,
     "save_editor": _save_editor,
     "auto_heal": _auto_heal,
+    "snap_word": _snap_word,
 }
 
 

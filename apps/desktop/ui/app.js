@@ -497,18 +497,38 @@ function selectLine(line) {
 function selectWord(w, line) {
   selectedTarget = w;
   renderDragTimeline(line);
-  $("#wi-auto-snap").onclick = () => {
-    const ws = line.words || [];
-    const idx = ws.indexOf(w);
-    const prevEnd = idx > 0 ? (ws[idx - 1].end_sec ?? w.start_sec) : (line.start_sec ?? w.start_sec);
-    const nextStart = idx >= 0 && idx < ws.length - 1 ? (ws[idx + 1].start_sec ?? w.end_sec) : (line.end_sec ?? w.end_sec);
-    if (nextStart > prevEnd + 0.04) {
-      w.start_sec = Number(prevEnd.toFixed(2));
-      w.end_sec = Number(nextStart.toFixed(2));
+  $("#wi-auto-snap").onclick = async () => {
+    if (!invoke) return;
+    const btn = $("#wi-auto-snap");
+    btn.textContent = "Snapping…";
+    try {
+      const res = await invoke("snap_word", {
+        payload: {
+          audio_path: state.audio || state.audioBackup,
+          ass_path: state.ass || null,
+          word: w.text || w.word || "",
+          start_sec: w.start_sec ?? 0,
+          end_sec: w.end_sec ?? 0,
+          old_conf: w.confidence ?? 0,
+        },
+      });
+      w.start_sec = res.start_sec;
+      w.end_sec = res.end_sec;
+      w.confidence = res.new_conf;
+      if (line.words?.length) {
+        line.start_sec = Math.min(...line.words.map((x) => x.start_sec ?? 0));
+        line.end_sec = Math.max(...line.words.map((x) => x.end_sec ?? 0));
+      }
       $("#wi-start").value = w.start_sec.toFixed(2);
       $("#wi-end").value = w.end_sec.toFixed(2);
+      const sign = res.delta_conf >= 0 ? "+" : "";
+      $("#editor-status").textContent = `✨ Snapped "${res.word}" → ${res.start_sec.toFixed(2)}–${res.end_sec.toFixed(2)}s (conf ${res.old_conf} → ${res.new_conf}, ${sign}${res.delta_conf})`;
       renderSyncEditor();
       renderDragTimeline(line);
+    } catch (e) {
+      $("#editor-status").textContent = `Snap error: ${e}`;
+    } finally {
+      btn.textContent = "✨ Auto-Snap";
     }
   };
   bindInspector(w.text || w.word || "", w.start_sec ?? 0, w.end_sec ?? 0, () => {
