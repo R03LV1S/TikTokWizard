@@ -217,6 +217,8 @@ function startPlaybackLoop(audioEl) {
   const tick = () => {
     const t = audioEl.currentTime;
     $("#sync-clock").textContent = `${fmtClock(t)} / ${fmtClock(audioEl.duration || 0)}`;
+    const vpSec = $("#vp-sec");
+    if (vpSec) vpSec.textContent = `${t.toFixed(2)}s`;
     let activeLine = null;
     for (const c of wordChips) {
       const hit = t >= c.s && t <= c.e;
@@ -328,6 +330,16 @@ function renderDragTimeline(line) {
   tlWinEnd = Math.max(tlWinStart + 1.0, lEnd + 0.5);
   const span = tlWinEnd - tlWinStart;
   $("#tl-range").textContent = `${tlWinStart.toFixed(2)}s – ${tlWinEnd.toFixed(2)}s`;
+  const ruler = $("#tl-ruler");
+  if (ruler) {
+    const ticks = 6;
+    ruler.innerHTML = Array.from({ length: ticks + 1 }, (_, i) => {
+      const pct = (i / ticks) * 100;
+      const val = (tlWinStart + span * (i / ticks)).toFixed(2);
+      const tx = i === 0 ? "0%" : (i === ticks ? "-100%" : "-50%");
+      return `<span class="tl-tick" style="left:${pct}%;transform:translateX(${tx})">${val}</span>`;
+    }).join("");
+  }
   track.querySelectorAll(".tl-bubble").forEach((b) => b.remove());
 
   line.words.forEach((w) => {
