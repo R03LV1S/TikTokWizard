@@ -139,7 +139,7 @@ def _render(p: dict) -> dict:
         "crf": int(p.get("crf", 18)),
     }
     preset = str(p.get("preset") or "none")
-    viz = str(p.get("visualizer") or "vizzy_wave")
+    viz = str(p.get("visualizer") or "glow_wave")
     handle = str(p.get("handle") or "").strip()
     accent = str(p.get("accent_color") or "#25f4ee").lstrip("#")
 

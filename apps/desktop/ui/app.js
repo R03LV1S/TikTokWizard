@@ -719,7 +719,7 @@ $("#btn-save-editor").addEventListener("click", async () => {
   } catch (e) { setEditorStatus(`Error: ${e}`); }
 });
 
-// Live 60fps 9:16 Render Studio Preview (Vizzy-style aurora/particles + wave/spectrum + styled lyrics + handle)
+// Live 60fps 9:16 Render Studio Preview (aurora/particles + wave/spectrum + styled lyrics + handle)
 const rParticles = Array.from({ length: 65 }, () => ({
   x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 3.2,
   vx: (Math.random() - 0.5) * 0.0015, vy: -0.0006 - Math.random() * 0.0022, a: 0.25 + Math.random() * 0.75,
@@ -733,7 +733,7 @@ function drawRenderPreview() {
   rFrame++;
   const t = rFrame * 0.03;
   const preset = $("#opt-preset")?.value || "neon_aurora";
-  const viz = $("#opt-viz")?.value || "vizzy_wave";
+  const viz = $("#opt-viz")?.value || "glow_wave";
   const accent = $("#opt-accent")?.value || "#39ff14";
   const font = $("#opt-font")?.value || "Segoe UI";
   const fsize = Number($("#opt-fsize")?.value || 28);
@@ -773,14 +773,14 @@ function drawRenderPreview() {
     ctx.globalAlpha = 1;
   }
 
-  // Vizzy-style bottom visualizer
+  // Bottom visualizer
   if (viz !== "none") {
     ctx.save();
     ctx.strokeStyle = accent;
     ctx.fillStyle = accent;
     ctx.shadowColor = accent;
     ctx.shadowBlur = 14;
-    if (viz === "vizzy_wave") {
+    if (viz === "glow_wave") {
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       for (let x = 0; x <= W; x += 4) {
