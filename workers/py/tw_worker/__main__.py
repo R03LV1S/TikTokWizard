@@ -328,7 +328,58 @@ def _snap_word(p: dict) -> dict:
     new_s = round(core_s, 2)
     new_e = round(core_e, 2)
     old_conf = float(p.get("old_conf") or 0.0)
-    new_conf = round(float(wp.confidence), 3)
+    best_conf = float(wp.confidence)
+    best_s, best_e = new_s, new_e
+
+    # Hill-climb shift: if confidence dropped or is low (<0.91), probe earlier & later
+    # offsets against the emission log-probs and keep the peak-confidence position.
+    if best_conf < max(0.91, old_conf) and em.shape[-2] > 2:
+        import torch.nn.functional as F  # noqa: PLC0415
+
+        em_2d = em[0] if em.ndim == 3 else em
+        probs = F.softmax(em_2d.float(), dim=-1).cpu().numpy()
+        n_frames = probs.shape[0]
+        id_list = [int(i) for i in ids if 0 <= int(i) < probs.shape[1]]
+        if id_list:
+            f_start = max(0, min(n_frames - 1, int(round((core_s - win_s) / spf))))
+            f_end = max(f_start + 1, min(n_frames, int(round((core_e - win_s) / spf))))
+            width = f_end - f_start
+
+            def _score_at(fs: int) -> float:
+                fe = min(n_frames, fs + width)
+                if fe <= fs:
+                    return 0.0
+                return float(np.mean(np.max(probs[fs:fe, id_list], axis=1)))
+
+            def _climb(direction: int) -> tuple[int, float]:
+                step = max(1, int(round(0.04 / spf)))  # ~40ms step
+                cur_f = f_start
+                cur_sc = _score_at(cur_f)
+                for _ in range(18):  # up to ~720ms each way
+                    nxt_f = cur_f + direction * step
+                    if nxt_f < 0 or nxt_f + width > n_frames:
+                        break
+                    nxt_sc = _score_at(nxt_f)
+                    if nxt_sc > cur_sc + 1e-4:
+                        cur_f, cur_sc = nxt_f, nxt_sc
+                    else:
+                        break
+                return cur_f, cur_sc
+
+            cand_back_f, cand_back_sc = _climb(-1)
+            cand_fwd_f, cand_fwd_sc = _climb(1)
+            best_f, hill_sc = (cand_back_f, cand_back_sc) if cand_back_sc >= cand_fwd_sc else (cand_fwd_f, cand_fwd_sc)
+            if hill_sc > best_conf:
+                best_conf = hill_sc
+                best_s = round(win_s + best_f * spf, 2)
+                best_e = round(max(best_s + 0.05, win_s + (best_f + width) * spf), 2)
+
+    # Never downgrade below original confidence
+    if best_conf < old_conf:
+        best_s, best_e, best_conf = old_s, old_e, old_conf
+
+    new_s, new_e = best_s, best_e
+    new_conf = round(best_conf, 3)
     sys.stderr.write(f"[snap-word] '{word}' {old_s:.2f}-{old_e:.2f} -> {new_s:.2f}-{new_e:.2f} (conf {old_conf:.3f} -> {new_conf:.3f})\n")
     sys.stderr.flush()
     return {

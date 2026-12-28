@@ -392,7 +392,21 @@ function renderDragTimeline(line, keepPan = false) {
     const widthPct = Math.max(1.5, ((w.end_sec - w.start_sec) / span) * 100);
     b.style.left = `${leftPct}%`;
     b.style.width = `${widthPct}%`;
-    b.innerHTML = `<span class="tl-handle left"></span>${w.text || w.word || ""}<span class="tl-handle right"></span>`;
+    const conf = typeof w.confidence === "number" ? w.confidence : (typeof w.conf === "number" ? w.conf : null);
+    let warnHtml = "";
+    if (conf !== null && conf < 0.91) {
+      let bgCol = "#ef4444", fgCol = "#fff"; // <0.25 red
+      if (conf >= 0.75) { bgCol = "#84cc16"; fgCol = "#0a0d12"; }      // 0.75–0.90 lime green
+      else if (conf >= 0.50) { bgCol = "#facc15"; fgCol = "#0a0d12"; } // 0.50–0.74 yellow
+      else if (conf >= 0.25) { bgCol = "#fb923c"; fgCol = "#0a0d12"; } // 0.25–0.49 orange
+      b.style.background = bgCol;
+      b.style.borderColor = bgCol;
+      b.style.color = fgCol;
+      const tip = `Low confidence: ${(conf * 100).toFixed(1)}%`;
+      b.title = tip;
+      warnHtml = `<span title="${tip}" style="position:absolute;top:2px;right:4px;font-size:10px;line-height:1;pointer-events:auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))">⚠</span>`;
+    }
+    b.innerHTML = `<span class="tl-handle left"></span>${w.text || w.word || ""}${warnHtml}<span class="tl-handle right"></span>`;
 
     const startDrag = (mode) => (ev) => {
       ev.stopPropagation();
