@@ -494,7 +494,8 @@ const startScrub = (ev) => {
   window.addEventListener("mouseup", onUp);
 };
 const startPanOrSeek = (ev) => {
-  if (ev.target.closest(".tl-bubble") || !tlLine) return;
+  if (ev.button !== 0 || ev.target.closest(".tl-bubble") || !tlLine) return;
+  ev.preventDefault();
   const track = $("#drag-timeline");
   const rect = track.getBoundingClientRect();
   const x0 = ev.clientX;
@@ -502,8 +503,21 @@ const startPanOrSeek = (ev) => {
   const winStart0 = tlWinStart;
   const span = Math.max(0.5, tlWinEnd - tlWinStart);
   let moved = false;
+  let active = true;
   track.style.cursor = "grabbing";
+  const cleanup = () => {
+    if (!active) return;
+    active = false;
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("blur", cleanup);
+    document.removeEventListener("mouseleave", cleanup);
+    track.style.cursor = "grab";
+  };
   const onMove = (m) => {
+    if (!active) return;
+    if (!(m.buttons & 1)) { cleanup(); return; }
     const dx = m.clientX - x0;
     if (!moved && Math.abs(dx) < 4) return;
     moved = true;
@@ -516,13 +530,15 @@ const startPanOrSeek = (ev) => {
     renderDragTimeline(tlLine, true);
   };
   const onUp = (u) => {
-    window.removeEventListener("mousemove", onMove);
-    window.removeEventListener("mouseup", onUp);
-    track.style.cursor = "grab";
-    if (!moved) seekTimelineAt(u, true);
+    const wasMoved = moved;
+    cleanup();
+    if (!wasMoved) seekTimelineAt(u, true);
   };
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("blur", cleanup);
+  document.addEventListener("mouseleave", cleanup);
 };
 $("#drag-timeline").style.cursor = "grab";
 $("#drag-timeline").addEventListener("mousedown", startPanOrSeek);
