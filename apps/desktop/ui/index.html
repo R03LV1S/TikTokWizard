@@ -66,18 +66,6 @@
       <div class="editor-toolbar">
         <div style="display:flex;align-items:center;gap:10px">
           <h1 style="margin:0;font-size:1.25rem">Sync Editor</h1>
-          <div id="sync-clock" class="glass-inset mono" style="padding:4px 12px;border-radius:999px;font-size:.82em">0:00.00 / 0:00.00</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center">
-          <button id="btn-rw5" class="glass tb-btn" title="Rewind 5 seconds">« 5s</button>
-          <button id="btn-play-full" class="glass tb-btn" style="color:var(--accent-2)">▶ Play</button>
-          <button id="btn-pause-preview" class="glass tb-btn">⏸ Pause</button>
-          <button id="btn-ff5" class="glass tb-btn" title="Fast-forward 5 seconds">5s »</button>
-          <button id="btn-stop-preview" class="glass tb-btn">⏹ Stop</button>
-          <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px" title="Playback Speed">
-            <button id="btn-spd-half" class="mode-pill">0.5x</button>
-            <button id="btn-spd-1x" class="mode-pill active">1x</button>
-          </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px">
@@ -135,6 +123,20 @@
         </div>
         <div id="tl-ruler" class="tl-ruler"></div>
         <div id="drag-timeline" class="drag-timeline" style="height:96px"><div id="tl-playhead" class="tl-playhead"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap">
+          <div id="sync-clock" class="glass-inset mono" style="padding:4px 12px;border-radius:999px;font-size:.82em;min-width:128px;text-align:center">0:00.00 / 0:00.00</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center">
+            <button id="btn-rw5" class="glass tb-btn" title="Rewind 5 seconds">« 5s</button>
+            <button id="btn-play-full" class="glass tb-btn" style="color:var(--accent-2);border-color:rgba(37,244,238,.35)">▶ Play</button>
+            <button id="btn-pause-preview" class="glass tb-btn">⏸ Pause</button>
+            <button id="btn-stop-preview" class="glass tb-btn">⏹ Stop</button>
+            <button id="btn-ff5" class="glass tb-btn" title="Fast-forward 5 seconds">5s »</button>
+          </div>
+          <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px" title="Playback Speed">
+            <button id="btn-spd-half" class="mode-pill">0.5x</button>
+            <button id="btn-spd-1x" class="mode-pill active">1x</button>
+          </div>
+        </div>
       </div>
     </section>
     <section data-view="render" class="glass panel editor-panel rs-panel">
