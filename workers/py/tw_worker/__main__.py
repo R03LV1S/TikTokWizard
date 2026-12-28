@@ -291,10 +291,46 @@ def _snap_word(p: dict) -> dict:
     spf = (win_e - win_s) / max(1, int(em.shape[-2]))
     res = align_global_words_bidirectional(em, [ids], blank_id=blank_id, star_id=star_id, sec_per_frame=spf)
     wp = res[0].posterior
-    new_s = round(win_s + wp.start_frame * spf, 2)
-    new_e = round(max(new_s + 0.04, win_s + wp.end_frame * spf), 2)
+    core_s = win_s + wp.start_frame * spf
+    core_e = max(core_s + 0.04, win_s + wp.end_frame * spf)
+
+    # Refine word boundaries with 10ms RMS energy envelope on the clean vocal stem
+    # so consonant onsets (e.g. /k/) and releases (e.g. /p/) are not clipped.
+    hop = max(1, int(sr * 0.01))
+    i_s = max(0, int((core_s - win_s) * sr))
+    i_e = min(len(mono), int((core_e - win_s) * sr))
+    if i_e > i_s:
+        peak_rms = float(np.sqrt(np.mean(mono[i_s:i_e] ** 2))) + 1e-6
+        thresh = max(0.015, peak_rms * 0.30)
+        # Expand start left up to 150ms while vocal energy is still above threshold
+        max_back = max(0, i_s - int(sr * 0.15))
+        cur = i_s
+        while cur - hop >= max_back:
+            seg_rms = float(np.sqrt(np.mean(mono[cur - hop : cur] ** 2)))
+            if seg_rms >= thresh:
+                cur -= hop
+            else:
+                break
+        i_s = cur
+        # Expand end right up to 150ms while vocal energy is still above threshold
+        max_fwd = min(len(mono), i_e + int(sr * 0.15))
+        cur = i_e
+        while cur + hop <= max_fwd:
+            seg_rms = float(np.sqrt(np.mean(mono[cur : cur + hop] ** 2)))
+            if seg_rms >= thresh:
+                cur += hop
+            else:
+                break
+        i_e = cur
+        core_s = win_s + i_s / sr
+        core_e = max(core_s + 0.05, win_s + i_e / sr)
+
+    new_s = round(core_s, 2)
+    new_e = round(core_e, 2)
     old_conf = float(p.get("old_conf") or 0.0)
     new_conf = round(float(wp.confidence), 3)
+    sys.stderr.write(f"[snap-word] '{word}' {old_s:.2f}-{old_e:.2f} -> {new_s:.2f}-{new_e:.2f} (conf {old_conf:.3f} -> {new_conf:.3f})\n")
+    sys.stderr.flush()
     return {
         "word": word,
         "start_sec": new_s,
