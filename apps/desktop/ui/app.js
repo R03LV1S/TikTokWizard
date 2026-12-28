@@ -410,6 +410,8 @@ function renderDragTimeline(line, keepPan = false) {
 
     const startDrag = (mode) => (ev) => {
       ev.stopPropagation();
+      // Select immediately so #wi-text and Auto-Snap always track timeline clicks
+      selectWord(w, ln);
       const rect = track.getBoundingClientRect();
       const x0 = ev.clientX, s0 = w.start_sec, e0 = w.end_sec;
       const allSorted = visible.map((v) => v.w).sort((a, b) => (a.start_sec ?? 0) - (b.start_sec ?? 0));
