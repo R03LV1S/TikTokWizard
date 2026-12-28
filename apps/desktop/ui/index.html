@@ -122,7 +122,11 @@
           </div>
         </div>
         <div id="tl-ruler" class="tl-ruler"></div>
-        <div id="drag-timeline" class="drag-timeline" style="height:96px"><div id="tl-playhead" class="tl-playhead"></div></div>
+        <div style="display:flex;align-items:stretch;gap:8px">
+          <button id="btn-tl-prev" class="glass tb-btn" style="padding:0 10px;border-radius:10px;white-space:nowrap" title="Jump timeline to previous word">◀</button>
+          <div id="drag-timeline" class="drag-timeline" style="height:96px;flex:1;min-width:0"><div id="tl-playhead" class="tl-playhead"></div></div>
+          <button id="btn-tl-next" class="glass tb-btn" style="padding:0 10px;border-radius:10px;white-space:nowrap" title="Jump timeline to next word">▶</button>
+        </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap">
           <div id="sync-clock" class="glass-inset mono" style="padding:4px 12px;border-radius:999px;font-size:.82em;min-width:128px;text-align:center">0:00.00 / 0:00.00</div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center">
@@ -132,9 +136,12 @@
             <button id="btn-stop-preview" class="glass tb-btn">⏹ Stop</button>
             <button id="btn-ff5" class="glass tb-btn" title="Fast-forward 5 seconds">5s »</button>
           </div>
-          <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px" title="Playback Speed">
-            <button id="btn-spd-half" class="mode-pill">0.5x</button>
-            <button id="btn-spd-1x" class="mode-pill active">1x</button>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="muted" style="font-size:.78em">Speed</span>
+            <div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px" title="Playback Speed (0.5x half speed / 1x normal)">
+              <button id="btn-spd-half" class="mode-pill">0.5x</button>
+              <button id="btn-spd-1x" class="mode-pill active">1x</button>
+            </div>
           </div>
         </div>
       </div>

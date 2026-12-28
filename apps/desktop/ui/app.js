@@ -447,6 +447,22 @@ $("#btn-tl-zin").addEventListener("click", () => {
   tlPad = Math.max(0.15, Number((tlPad / 2).toFixed(2)));
   if (tlLine) renderDragTimeline(tlLine);
 });
+function jumpTimelineWord(delta) {
+  const flat = [];
+  for (const ln of (state.lines || [])) {
+    for (const w of (ln.words || [])) flat.push({ w, ln });
+  }
+  if (!flat.length) return;
+  let idx = flat.findIndex((it) => it.w === selectedTarget);
+  if (idx < 0) idx = flat.findIndex((it) => it.ln === tlLine);
+  if (idx < 0) idx = 0;
+  const next = flat[Math.max(0, Math.min(flat.length - 1, idx + delta))];
+  tlPanOffset = 0;
+  selectWord(next.w, next.ln);
+  renderDragTimeline(next.ln);
+}
+$("#btn-tl-prev")?.addEventListener("click", () => jumpTimelineWord(-1));
+$("#btn-tl-next")?.addEventListener("click", () => jumpTimelineWord(1));
 
 $("#btn-mode-normal").addEventListener("click", () => {
   $("#btn-mode-normal").classList.add("active");
