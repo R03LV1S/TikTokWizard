@@ -1,0 +1,16 @@
+# Dedicated isolated environment for TikTok Wizard V2 Narration Studio (.venv-narration).
+# Kept strictly separate from the Karaoke alignment .venv so packages like pymupdf/onnxruntime/f5-tts
+# never shadow torch+xpu or onnxruntime-directml in Karaoke.
+pymupdf
+pylatexenc
+rapidfuzz
+soundfile
+soxr
+defusedxml
+markdown-it-py
+numpy
+piper-tts
+kokoro
+f5-tts
+transformers
+pytest

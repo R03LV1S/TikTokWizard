@@ -12,6 +12,15 @@ use tw_core::narration::{GpuLeaseArbiter, LeaseMode, LeaseOwner};
 use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
 
 fn find_python() -> PathBuf {
+    // Dedicated isolated Narration environment (.venv-narration) keeps Karaoke .venv untouched.
+    let win_nar = PathBuf::from(".venv-narration/Scripts/python.exe");
+    if win_nar.exists() {
+        return win_nar;
+    }
+    let unix_nar = PathBuf::from(".venv-narration/bin/python");
+    if unix_nar.exists() {
+        return unix_nar;
+    }
     let win_venv = PathBuf::from(".venv/Scripts/python.exe");
     if win_venv.exists() {
         return win_venv;

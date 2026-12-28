@@ -20,7 +20,11 @@ from .ingest.registry import ingest_document
 from .store import NarrationStore
 from .text.normalize import NORM_RULES_VERSION
 from .tts.audio_post import build_speed_filter, polish_sentence_wav, trim_and_validate_voice_sample
+from .tts.backend_kokoro import KokoroBackend, is_kokoro_available, list_kokoro_voices
+from .tts.backend_neural import F5Backend, MmsTtsBackend, is_f5_available, is_mms_available, list_mms_voices
 from .tts.backend_os import list_os_voices, synthesize_os_tts
+from .tts.backend_piper import PiperBackend, discover_piper_voices, is_piper_available
+from .tts.device import select_tts_device
 
 EventSink = Callable[[str, dict[str, Any]], None]
 
@@ -93,16 +97,21 @@ class NarrationService:
         self.root = Path(root_dir) if root_dir else default_narration_root()
         self.docs_dir = self.root / "docs"
         self.voices_dir = self.root / "voices"
+        self.models_dir = self.root / "models"
         self.cache_dir = self.root / "cache" / "audio"
         self.exports_dir = self.root / "exports"
-        for d in (self.docs_dir, self.voices_dir, self.cache_dir, self.exports_dir):
+        for d in (self.docs_dir, self.voices_dir, self.models_dir / "piper", self.cache_dir, self.exports_dir):
             d.mkdir(parents=True, exist_ok=True)
         self.store = NarrationStore(self.root)
         self.event_sink = event_sink
         self.max_cache_bytes = max(64, int(max_cache_mb)) * 1024 * 1024
         self._lock = threading.Lock()
         self._current_gen_id = 0
-        self._loaded_models: dict[str, Any] = {}
+        self._piper = PiperBackend()
+        self._kokoro = KokoroBackend()
+        self._f5 = F5Backend()
+        self._mms = MmsTtsBackend()
+        self._compute_pref = "auto"
         self._sync_system_voices()
 
     def _emit(self, method: str, payload: dict[str, Any]) -> None:
@@ -111,6 +120,12 @@ class NarrationService:
 
     def _sync_system_voices(self) -> None:
         for v in list_os_voices():
+            self.store.register_voice(v)
+        for v in list_kokoro_voices():
+            self.store.register_voice(v)
+        for v in list_mms_voices():
+            self.store.register_voice(v)
+        for v in discover_piper_voices(self.models_dir / "piper"):
             self.store.register_voice(v)
 
     def _default_voice_id(self) -> str:
@@ -201,6 +216,9 @@ class NarrationService:
         return {"results": self.store.reanchor_bookmarks(old_doc_id, new_ir)}
 
     def list_voices(self, lang: str | None = None) -> dict[str, Any]:
+        # Re-scan local Piper models in case user dropped a new .onnx voice in models/piper/
+        for v in discover_piper_voices(self.models_dir / "piper"):
+            self.store.register_voice(v)
         voices = self.store.list_voices()
         if lang:
             l_low = lang.lower()
@@ -208,10 +226,11 @@ class NarrationService:
         return {
             "voices": voices,
             "backends": {
-                "os_sapi": {"available": os.name == "nt", "phase": 1},
-                "f5_tts": {"available": False, "phase": 2},
-                "kokoro": {"available": False, "phase": 2},
-                "piper": {"available": False, "phase": 2},
+                "os_sapi": {"available": os.name == "nt", "device": "cpu", "phase": 1},
+                "piper": {"available": is_piper_available(), "device": "cpu", "phase": 2},
+                "kokoro": {"available": is_kokoro_available(), "device": select_tts_device("kokoro", self._compute_pref), "phase": 2},
+                "f5_tts": {"available": is_f5_available(), "device": select_tts_device("f5_tts", self._compute_pref), "phase": 2},
+                "mms_tts": {"available": is_mms_available(), "device": select_tts_device("mms_tts", self._compute_pref), "phase": 2},
             },
         }
 
@@ -310,24 +329,37 @@ class NarrationService:
                 "backend": backend,
             }
 
-        # Cloned voices fall back honestly to OS voice in Phase 1 until F5-TTS is installed
         used_backend = backend
+        used_device = "cpu"
         fallback_note = None
-        if backend not in ("os_sapi", "os_say", "espeak_ng"):
-            used_backend = "os_sapi" if os.name == "nt" else ("os_say" if shutil.which("say") else "espeak_ng")
-            fallback_note = f"{backend} not installed yet (Phase 2); used {used_backend}"
-            voice_model = None
-        else:
-            voice_model = voice.get("model_id")
-
+        word_timings: list[dict[str, Any]] | None = None
         tmp_wav = self.cache_dir / f"{key}.raw.wav"
-        word_timings = synthesize_os_tts(item["spoken_text"], tmp_wav, voice_model=voice_model)
+
+        if backend == "kokoro" and is_kokoro_available():
+            used_device = self._kokoro.synthesize(item["spoken_text"], tmp_wav, voice_preset=str(voice.get("model_id") or "af_heart"), lang=target_lang, compute_pref=self._compute_pref)
+        elif backend == "f5_tts" and is_f5_available() and voice.get("ref_audio_path"):
+            used_device = self._f5.synthesize(item["spoken_text"], tmp_wav, ref_audio_path=str(voice["ref_audio_path"]), ref_text=str(voice.get("ref_text") or ""), compute_pref=self._compute_pref)
+        elif backend == "mms_tts" and is_mms_available():
+            used_device = self._mms.synthesize(item["spoken_text"], tmp_wav, model_id=str(voice.get("model_id") or "facebook/mms-tts-fas"), compute_pref=self._compute_pref)
+        elif backend == "piper" and is_piper_available() and voice.get("model_id"):
+            self._piper.synthesize(item["spoken_text"], tmp_wav, onnx_path=str(voice["model_id"]))
+            used_device = "cpu"
+        elif backend in ("os_sapi", "os_say", "espeak_ng"):
+            word_timings = synthesize_os_tts(item["spoken_text"], tmp_wav, voice_model=voice.get("model_id"))
+            used_device = "cpu"
+        else:
+            used_backend = "os_sapi" if os.name == "nt" else ("os_say" if shutil.which("say") else "espeak_ng")
+            fallback_note = f"{backend} unavailable; used {used_backend}"
+            word_timings = synthesize_os_tts(item["spoken_text"], tmp_wav, voice_model=None)
+            used_device = "cpu"
+
         dur_ms = polish_sentence_wav(tmp_wav, fade_ms=8.0, target_db=-18.0)
         os.replace(tmp_wav, wav_path)
         meta = {
             "sentence_duration_ms": dur_ms,
             "word_timings": word_timings,
             "backend": used_backend,
+            "device": used_device,
             "fallback": fallback_note,
             "norm_rules_version": norm_ver,
         }
@@ -347,6 +379,7 @@ class NarrationService:
             "word_timings": word_timings,
             "cache_hit": False,
             "backend": used_backend,
+            "device": used_device,
         }
 
     def synthesize_window(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -410,9 +443,16 @@ class NarrationService:
         return {"cancelled": True, "drained_active": True, "active_gen_id": self._current_gen_id}
 
     def unload_models(self) -> dict[str, Any]:
-        names = list(self._loaded_models.keys())
-        self._loaded_models.clear()
-        return {"unloaded": names}
+        unloaded: list[str] = []
+        if self._piper.unload():
+            unloaded.append("piper")
+        if self._kokoro.unload():
+            unloaded.append("kokoro")
+        if self._f5.unload():
+            unloaded.append("f5_tts")
+        if self._mms.unload():
+            unloaded.append("mms_tts")
+        return {"unloaded": unloaded}
 
     def reset(self, scope: str, confirmed: bool = False) -> dict[str, Any]:
         if scope == "purge_cache":

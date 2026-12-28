@@ -297,6 +297,13 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
     const res = await invoke("narration_call", { method: "narration.list_voices", payload: {} });
     state.voices = res.voices || [];
     renderVoices();
+    const bEl = $("#nar-backends");
+    if (bEl && res.backends) {
+      const parts = Object.entries(res.backends)
+        .filter(([, v]) => v.available)
+        .map(([k, v]) => `${k}:${String(v.device || "cpu").toUpperCase()}`);
+      bEl.textContent = parts.length ? `Active engines: ${parts.join(" · ")}` : "OS fallback active";
+    }
   }
 
   async function openDocument(docId) {
@@ -383,7 +390,8 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
       audioEl.preservesPitch = true;
       try {
         await audioEl.play();
-        setStatus(`Playing p.${cur.page_index + 1} · ${cached.cache_hit ? "cache hit" : cached.backend}`);
+        const devTag = cached.device ? ` · ${String(cached.device).toUpperCase()}` : "";
+        setStatus(`Playing p.${cur.page_index + 1} · ${cached.cache_hit ? "cache hit" : `${cached.backend}${devTag}`}`);
       } catch (err) {
         setStatus(`Playback error: ${err}`, true);
       }
