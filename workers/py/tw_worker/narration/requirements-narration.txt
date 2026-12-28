@@ -13,4 +13,5 @@ piper-tts
 kokoro
 f5-tts
 transformers
+sentencepiece
 pytest

@@ -269,7 +269,7 @@ pub async fn narration_call(
     let host_arc = Arc::clone(host.inner());
     let timeout = match method.as_str() {
         "narration.export_audio" => 1800,
-        "narration.ingest" => 300,
+        "narration.ingest" | "narration.translate_window" | "narration.run_ocr" => 300,
         "narration.synthesize_window" => 180,
         _ => 45,
     };

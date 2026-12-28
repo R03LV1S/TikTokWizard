@@ -237,10 +237,11 @@
           </div>
 
           <div class="nar-group">
-            <h3>Language (Translate — Phase 3)</h3>
-            <select id="nar-lang" class="rc-input" style="width:100%" disabled title="Offline NLLB-200 / MarianMT translation lands in Phase 3">
-              <option value="en">Original Language (Offline)</option>
-            </select>
+            <h3>Language &amp; Translate (Offline)</h3>
+            <select id="nar-lang" class="rc-input" style="width:100%"></select>
+            <label class="rs-row" style="font-size:.78em"><span>Translate audio &amp; reader</span><input id="nar-translate" type="checkbox" /></label>
+            <label class="rs-row" style="font-size:.78em"><span>Show original underneath</span><input id="nar-show-orig" type="checkbox" checked /></label>
+            <button id="nar-translate-page" class="glass tb-btn" style="width:100%;justify-content:center">🌐 Translate Current Page</button>
           </div>
 
           <div class="nar-group">
@@ -262,7 +263,10 @@
         </aside>
 
         <div class="nar-main">
-          <div id="nar-ocr-banner" class="nar-ocr-banner" style="display:none">⚠ Scanned image-only PDF detected — no embedded text layer found. Local OCR plugin support arrives in Phase 3.</div>
+          <div id="nar-ocr-banner" class="nar-ocr-banner" style="display:none;align-items:center;justify-content:space-between;gap:10px">
+            <span>⚠ Scanned image-only PDF detected — no embedded text layer found.</span>
+            <button id="nar-run-ocr" class="glass tb-btn" style="color:#f5a524;border-color:rgba(245,165,36,.4);white-space:nowrap">🔍 Run Local OCR</button>
+          </div>
 
           <div id="nar-reader-wrap" class="nar-reader-wrap glass-inset">
             <div class="nar-reader-bar">

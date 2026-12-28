@@ -16,9 +16,18 @@ from typing import Any, Callable
 import numpy as np
 import soundfile as sf
 
+from .ingest.ocr_hook import detect_ocr_backend, ocr_pdf_pages
 from .ingest.registry import ingest_document
 from .store import NarrationStore
 from .text.normalize import NORM_RULES_VERSION
+from .text.segment import split_sentences_with_offsets
+from .text.translate import (
+    TRANSLATOR_REV,
+    NllbTranslator,
+    TranslationCache,
+    is_translator_available,
+    list_languages,
+)
 from .tts.audio_post import build_speed_filter, polish_sentence_wav, trim_and_validate_voice_sample
 from .tts.backend_kokoro import KokoroBackend, is_kokoro_available, list_kokoro_voices
 from .tts.backend_neural import F5Backend, MmsTtsBackend, is_f5_available, is_mms_available, list_mms_voices
@@ -111,6 +120,7 @@ class NarrationService:
         self._kokoro = KokoroBackend()
         self._f5 = F5Backend()
         self._mms = MmsTtsBackend()
+        self._translator = NllbTranslator()
         self._compute_pref = "auto"
         self._sync_system_voices()
 
@@ -231,6 +241,8 @@ class NarrationService:
                 "kokoro": {"available": is_kokoro_available(), "device": select_tts_device("kokoro", self._compute_pref), "phase": 2},
                 "f5_tts": {"available": is_f5_available(), "device": select_tts_device("f5_tts", self._compute_pref), "phase": 2},
                 "mms_tts": {"available": is_mms_available(), "device": select_tts_device("mms_tts", self._compute_pref), "phase": 2},
+                "nllb_200": {"available": is_translator_available(), "device": select_tts_device("mms_tts", self._compute_pref), "phase": 3},
+                "ocr": detect_ocr_backend(),
             },
         }
 
@@ -296,7 +308,110 @@ class NarrationService:
             except OSError:
                 continue
 
-    def _synth_one(self, doc_id: str, item: dict[str, Any], voice: dict[str, Any], target_lang: str, norm_ver: str) -> dict[str, Any]:
+    def list_languages(self) -> dict[str, Any]:
+        return {
+            "languages": list_languages(),
+            "translator_available": is_translator_available(),
+            "model_rev": TRANSLATOR_REV,
+            "ocr": detect_ocr_backend(),
+        }
+
+    def translate_window(self, payload: dict[str, Any]) -> dict[str, Any]:
+        doc_id = str(payload["doc_id"])
+        page_index = int(payload.get("page_index", 0))
+        start_para = int(payload.get("start_para", 0))
+        count = max(1, min(40, int(payload.get("count", 8))))
+        target_lang = str(payload["target_lang"]).lower()
+        doc_ir = self._load_doc_ir(doc_id)
+        src_lang = str(doc_ir.get("detected_lang") or "en").lower()
+        doc_dir = self.docs_dir / self._doc_slug(doc_id)
+        tcache = TranslationCache(doc_dir, target_lang)
+
+        pages = doc_ir.get("pages") or []
+        if page_index < 0 or page_index >= len(pages):
+            return {"cached_count": 0, "target_lang": target_lang, "entries": {}}
+
+        paras = pages[page_index].get("paragraphs") or []
+        slice_paras = [p for p in paras if int(p["paragraph_index"]) >= start_para][:count]
+        entries: dict[str, Any] = {}
+        dirty = False
+        for i, p in enumerate(slice_paras):
+            sha = str(p.get("para_sha256") or "")
+            cached = tcache.get(sha)
+            if cached is None:
+                self._emit("narration.progress", {
+                    "phase": "translate",
+                    "pct": int(10 + 85 * (i + 1) / max(1, len(slice_paras))),
+                    "message": f"Translating paragraph {i + 1}/{len(slice_paras)} -> {target_lang.upper()}",
+                })
+                tx, sents = self._translator.translate_paragraph_to_sentences(
+                    str(p.get("raw_text") or ""), src_lang, target_lang, self._compute_pref
+                )
+                tcache.put(sha, tx, sents)
+                cached = tcache.get(sha)
+                dirty = True
+            entries[sha] = cached
+            self._emit("narration.translation_ready", {
+                "doc_id": doc_id,
+                "page_index": page_index,
+                "paragraph_index": int(p["paragraph_index"]),
+                "para_sha256": sha,
+                "target_lang": target_lang,
+                "translated_text": cached["translated_text"],
+                "sentences": cached["sentences"],
+            })
+        if dirty:
+            tcache.flush()
+        return {"cached_count": len(entries), "target_lang": target_lang, "entries": entries, "model_rev": TRANSLATOR_REV}
+
+    def run_ocr(self, doc_id: str) -> dict[str, Any]:
+        doc_ir = self._load_doc_ir(doc_id)
+        snap = doc_ir.get("source", {}).get("snapshot_path")
+        if not snap or not Path(snap).is_file():
+            raise FileNotFoundError("Source PDF snapshot not found for OCR.")
+        self._emit("narration.progress", {"phase": "ingest", "pct": 15, "message": "Running offline local OCR..."})
+        raw_pages = ocr_pdf_pages(Path(snap))
+        out_pages: list[dict[str, Any]] = []
+        total_paras = total_sents = total_words = 0
+        for pi, pg in enumerate(raw_pages):
+            out_paras: list[dict[str, Any]] = []
+            for rp in pg.get("paragraphs") or []:
+                rt = str(rp.get("raw_text") or "").strip()
+                if not rt:
+                    continue
+                sents = split_sentences_with_offsets(rt)
+                if not sents:
+                    continue
+                out_paras.append({
+                    "paragraph_index": len(out_paras),
+                    "kind": "body",
+                    "para_sha256": hashlib.sha256(rt.encode("utf-8")).hexdigest(),
+                    "raw_text": rt,
+                    "speak_default": True,
+                    "sentences": sents,
+                })
+                total_paras += 1
+                total_sents += len(sents)
+                total_words += len(rt.split())
+            out_pages.append({"page_index": pi, "label": pg["label"], "section_title": None, "paragraphs": out_paras})
+        doc_ir["pages"] = out_pages
+        doc_ir["status"] = "ready" if total_sents > 0 else "needs_ocr"
+        doc_ir["stats"] = {
+            "page_count": len(out_pages),
+            "paragraph_count": total_paras,
+            "sentence_count": total_sents,
+            "word_count": total_words,
+            "est_duration_sec": round(total_words / 2.6, 1),
+        }
+        ir_path = self.docs_dir / self._doc_slug(doc_id) / "doc.ir.json"
+        tmp = ir_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(doc_ir, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, ir_path)
+        self.store.upsert_document(doc_ir, ir_path, self._default_voice_id())
+        self._emit("narration.progress", {"phase": "ingest", "pct": 100, "message": "OCR complete."})
+        return {"doc": doc_ir, "session": self.store.get_session(doc_id)}
+
+    def _synth_one(self, doc_id: str, item: dict[str, Any], voice: dict[str, Any], target_lang: str, norm_ver: str, translator_rev: str = "none") -> dict[str, Any]:
         backend = str(voice.get("backend") or "os_sapi")
         model_rev = str(voice.get("model_id") or "sys")
         key = compute_chunk_cache_key(
@@ -305,7 +420,7 @@ class NarrationService:
             paragraph_index=item["paragraph_index"],
             sentence_index=item["sentence_index"],
             target_lang=target_lang,
-            translator_model_rev="none",
+            translator_model_rev=translator_rev,
             norm_rules_version=norm_ver,
             voice_id=voice["voice_id"],
             backend=backend,
@@ -411,14 +526,38 @@ class NarrationService:
                 break
 
         window = flat[start_idx : start_idx + high_wm]
+        src_lang = str(doc_ir.get("detected_lang") or "en").lower()
+        translate_on = bool(payload.get("translate_on", False)) and target_lang.lower() != src_lang
+        t_rev = "none"
+        tcache = None
+        if translate_on and is_translator_available():
+            tcache = TranslationCache(self.docs_dir / self._doc_slug(doc_id), target_lang)
+            t_rev = TRANSLATOR_REV
+
         chunks: list[dict[str, Any]] = []
+        dirty_cache = False
         for idx, item in enumerate(window):
             with self._lock:
                 if self._current_gen_id != gen_id:
                     # Stale generation dropped cleanly after draining active sentence
                     break
             try:
-                res = self._synth_one(doc_id, item, voice, target_lang, norm_ver)
+                eff_item = dict(item)
+                if tcache is not None:
+                    sha = item["para_sha256"]
+                    ent = tcache.get(sha)
+                    if ent is None:
+                        pg = doc_ir["pages"][item["page_index"]]
+                        orig_p = next((pp for pp in pg["paragraphs"] if pp["paragraph_index"] == item["paragraph_index"]), None)
+                        if orig_p:
+                            tx, sents = self._translator.translate_paragraph_to_sentences(orig_p["raw_text"], src_lang, target_lang, self._compute_pref)
+                            tcache.put(sha, tx, sents)
+                            ent = tcache.get(sha)
+                            dirty_cache = True
+                    if ent and ent.get("sentences"):
+                        si = min(item["sentence_index"], len(ent["sentences"]) - 1)
+                        eff_item["spoken_text"] = ent["sentences"][si]["spoken_text"]
+                res = self._synth_one(doc_id, eff_item, voice, target_lang, norm_ver, translator_rev=t_rev)
                 res["gen_id"] = gen_id
                 chunks.append(res)
                 self._emit("narration.chunk_ready", res)
@@ -435,6 +574,8 @@ class NarrationService:
                 })
                 if idx >= low_wm:
                     break
+        if dirty_cache and tcache is not None:
+            tcache.flush()
         return {"queued": len(chunks), "gen_id": gen_id, "chunks": chunks}
 
     def cancel(self, gen_id: int | None = None) -> dict[str, Any]:
@@ -452,6 +593,8 @@ class NarrationService:
             unloaded.append("f5_tts")
         if self._mms.unload():
             unloaded.append("mms_tts")
+        if self._translator.unload():
+            unloaded.append("nllb_200")
         return {"unloaded": unloaded}
 
     def reset(self, scope: str, confirmed: bool = False) -> dict[str, Any]:

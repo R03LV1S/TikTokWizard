@@ -18,6 +18,9 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
   const state = {
     library: [],
     voices: [],
+    languages: [],
+    translations: new Map(), // para_sha256 -> { translated_text, sentences }
+    showOriginal: true,
     doc: null,
     session: null,
     flat: [],
@@ -203,7 +206,7 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
     if (head) head.textContent = `${state.doc.title} · ${(cur?.page_index ?? 0) + 1}/${state.doc.stats?.page_count || 1} · ${pct}%`;
     if (progBar) progBar.style.width = `${pct}%`;
     if (progTxt) progTxt.textContent = `p.${(cur?.page_index ?? 0) + 1}/${state.doc.stats?.page_count || 1} · ${pct}% · ${fmtDur(state.doc.stats?.est_duration_sec || 0)}`;
-    if (ocrBanner) ocrBanner.style.display = state.doc.status === "needs_ocr" ? "block" : "none";
+    if (ocrBanner) ocrBanner.style.display = state.doc.status === "needs_ocr" ? "flex" : "none";
 
     if (!box) return;
     box.style.fontSize = `${Math.round(state.fontScale * 100)}%`;
@@ -218,14 +221,20 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
       ? (pg.paragraphs || [])
       : (pg.paragraphs || []).filter((p) => p.paragraph_index === cur.paragraph_index);
 
+    const showingTx = state.translateOn && state.targetLang !== (state.doc.detected_lang || "en");
     let html = pg.section_title ? `<div class="nar-section-hdr">${esc(pg.section_title)}</div>` : "";
     for (const para of paras) {
       const cls = para.kind === "heading" ? "nar-para nar-heading" : (para.kind === "code" ? "nar-para nar-code" : "nar-para");
+      const txEnt = showingTx ? state.translations.get(para.para_sha256) : null;
+      const dispSents = txEnt?.sentences?.length ? txEnt.sentences : (para.sentences || []);
       html += `<p class="${cls}">`;
-      for (const s of (para.sentences || [])) {
+      for (const s of dispSents) {
         const isActive = para.paragraph_index === cur.paragraph_index && s.sentence_index === cur.sentence_index;
         const isPast = (para.paragraph_index < cur.paragraph_index) || (para.paragraph_index === cur.paragraph_index && s.sentence_index < cur.sentence_index);
         html += `<span class="nar-sent ${isActive ? "active" : (isPast ? "past" : "")}" data-jump="${pg.page_index}:${para.paragraph_index}:${s.sentence_index}">${esc(s.raw_text)}</span> `;
+      }
+      if (txEnt && state.showOriginal) {
+        html += `<br><small class="muted" style="display:block;margin-top:4px;font-size:.82em;opacity:.7">${esc(para.raw_text)}</small>`;
       }
       html += `</p>`;
     }
@@ -319,6 +328,8 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
       state.voiceId = state.session.voice_id || state.voiceId || (state.voices[0]?.voice_id || "");
       state.targetLang = state.session.target_lang || state.doc.detected_lang || "en";
       state.translateOn = Boolean(state.session.translate_on);
+      state.translations.clear();
+      state.chunkCache.clear();
       state.readerEnabled = state.session.reader_enabled !== false;
       state.readerScope = state.session.reader_scope || "paragraph";
       state.fontScale = Number(state.session.font_scale || 1.0);
@@ -328,6 +339,8 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
       if ($("#nar-pause-sent")) $("#nar-pause-sent").value = String(state.sentencePauseMs);
       if ($("#nar-pause-para")) $("#nar-pause-para").value = String(state.paragraphPauseMs);
       if ($("#nar-scope")) $("#nar-scope").value = state.readerScope;
+      if ($("#nar-lang")) $("#nar-lang").value = state.targetLang;
+      if ($("#nar-translate")) $("#nar-translate").checked = state.translateOn;
       renderVoices();
       applySpeedUi();
       renderLibrary();
@@ -356,6 +369,38 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
     }
   }
 
+  async function refreshLanguages() {
+    if (!invoke) return;
+    try {
+      const res = await invoke("narration_call", { method: "narration.list_languages", payload: {} });
+      state.languages = res.languages || [];
+      const sel = $("#nar-lang");
+      if (sel) {
+        sel.innerHTML = state.languages.map((l) => `<option value="${esc(l.code)}" ${l.code === state.targetLang ? "selected" : ""}>${esc(l.name)} (${l.code.toUpperCase()})</option>`).join("");
+      }
+    } catch { /* non-fatal */ }
+  }
+
+  async function translateCurrentPage() {
+    if (!invoke || !state.doc) return;
+    const cur = currentItem();
+    const pgIdx = cur?.page_index ?? 0;
+    setStatus(`Translating page ${pgIdx + 1} → ${state.targetLang.toUpperCase()} (local NLLB-200)...`);
+    try {
+      const res = await invoke("narration_call", {
+        method: "narration.translate_window",
+        payload: { doc_id: state.doc.doc_id, page_index: pgIdx, start_para: 0, count: 40, target_lang: state.targetLang },
+      });
+      for (const [sha, ent] of Object.entries(res.entries || {})) {
+        state.translations.set(sha, ent);
+      }
+      renderReader();
+      setStatus(`Translated ${res.cached_count} paragraph(s) → ${state.targetLang.toUpperCase()} (cached offline).`);
+    } catch (err) {
+      setStatus(`Translate error: ${err}`, true);
+    }
+  }
+
   function requestPrefetchWindow() {
     if (!invoke || !state.doc || !state.flat.length) return;
     const cur = currentItem();
@@ -370,6 +415,7 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
         high_watermark: 6,
         voice_id: state.voiceId,
         target_lang: state.targetLang,
+        translate_on: state.translateOn,
         norm_rules_version: state.doc.norm_rules_version || "1.0",
       },
     }).catch((err) => setStatus(`Synthesis error: ${err}`, true));
@@ -530,6 +576,9 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
         if (state.playing && cur && key === coordKey(cur.page_index, cur.paragraph_index, cur.sentence_index) && audioEl.paused) {
           playCurrentSentence();
         }
+      } else if (method === "narration.translation_ready" && payload?.para_sha256) {
+        state.translations.set(payload.para_sha256, { translated_text: payload.translated_text, sentences: payload.sentences });
+        renderReader();
       } else if (method === "narration.chunk_error" && payload?.gen_id === state.genId) {
         setStatus(`Chunk error: ${payload.message}`, true);
       } else if (method === "narration.progress" && payload) {
@@ -585,6 +634,47 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
     state.chunkCache.clear();
     saveSessionNow();
     if (state.playing) playCurrentSentence();
+  });
+  $("#nar-lang")?.addEventListener("change", (e) => {
+    state.targetLang = e.target.value;
+    state.translations.clear();
+    state.chunkCache.clear();
+    state.genId += 1;
+    saveSessionNow();
+    if (state.translateOn) translateCurrentPage();
+    renderReader();
+  });
+  $("#nar-translate")?.addEventListener("change", (e) => {
+    state.translateOn = e.target.checked;
+    state.chunkCache.clear();
+    state.genId += 1;
+    saveSessionNow();
+    if (state.translateOn) translateCurrentPage();
+    renderReader();
+  });
+  $("#nar-show-orig")?.addEventListener("change", (e) => {
+    state.showOriginal = e.target.checked;
+    renderReader();
+  });
+  $("#nar-translate-page")?.addEventListener("click", () => {
+    state.translateOn = true;
+    if ($("#nar-translate")) $("#nar-translate").checked = true;
+    saveSessionNow();
+    translateCurrentPage();
+  });
+  $("#nar-run-ocr")?.addEventListener("click", async () => {
+    if (!invoke || !state.doc) return;
+    setStatus("Running offline local OCR...");
+    try {
+      const res = await invoke("narration_call", { method: "narration.run_ocr", payload: { doc_id: state.doc.doc_id } });
+      state.doc = res.doc;
+      state.flat = flattenDoc(state.doc);
+      state.flatIdx = 0;
+      renderReader();
+      setStatus(`OCR finished (${state.flat.length} sentences extracted).`);
+    } catch (err) {
+      setStatus(`OCR unavailable: ${err}`, true);
+    }
   });
   $("#nar-reader-toggle")?.addEventListener("click", () => {
     state.readerEnabled = !state.readerEnabled;
@@ -724,7 +814,7 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
 
   // Initial load
   if (invoke) {
-    Promise.all([refreshVoices(), refreshLibrary()]).catch((err) => setStatus(`Init error: ${err}`, true));
+    Promise.all([refreshVoices(), refreshLanguages(), refreshLibrary()]).catch((err) => setStatus(`Init error: ${err}`, true));
   }
   renderReader();
   return { ingestFile, refreshLibrary };
