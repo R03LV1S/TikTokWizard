@@ -1,11 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod narration;
+
+use narration::NarrationHost;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
-use tauri::{AppHandle, Emitter};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, RunEvent, State};
+use tw_core::narration::{LeaseMode, LeaseOwner};
 use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
 
 static ACTIVE_WORKER_PID: AtomicU32 = AtomicU32::new(0);
@@ -295,10 +300,18 @@ async fn probe_capabilities(app: AppHandle) -> Result<Value, String> {
 }
 
 #[tauri::command]
-async fn run_alignment(app: AppHandle, payload: Value) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "align", payload))
+async fn run_alignment(app: AppHandle, nar: State<'_, Arc<NarrationHost>>, payload: Value) -> Result<Value, String> {
+    // Acquire single-hot-slot GPU lease for Karaoke; evicts any hot Narration models first.
+    let lease_val = nar.acquire_budget_internal(&app, LeaseOwner::Karaoke, 12288, LeaseMode::Exclusive).ok();
+    let lease_id = lease_val.as_ref().and_then(|v| v.get("lease_id")).and_then(|v| v.as_str()).map(str::to_string);
+    let nar_arc = Arc::clone(nar.inner());
+    let res = tauri::async_runtime::spawn_blocking(move || call_worker(Some(&app), "align", payload))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    if let Some(lid) = lease_id {
+        let _ = nar_arc.lease.lock().map(|mut l| l.release(&lid, LeaseOwner::Karaoke));
+    }
+    res
 }
 
 #[tauri::command]
@@ -353,11 +366,20 @@ async fn snap_word(app: AppHandle, payload: Value) -> Result<Value, String> {
 }
 
 fn main() {
+    let nar_host = Arc::new(NarrationHost::default());
+    let nar_exit = Arc::clone(&nar_host);
     tauri::Builder::default()
+        .manage(nar_host)
         .invoke_handler(tauri::generate_handler![
             app_info, content_id, load_settings, save_settings, backup_project_files, load_manifest, delete_project, clear_cache, factory_reset,
-            open_folder, open_path, pick_files, pick_media, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker, snap_word
+            open_folder, open_path, pick_files, pick_media, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker, snap_word,
+            narration::pick_narration_doc, narration::pick_voice_sample, narration::narration_call, narration::narration_acquire_budget, narration::narration_release_budget
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to start TikTokWizard desktop shell");
+        .build(tauri::generate_context!())
+        .expect("failed to build TikTokWizard desktop shell")
+        .run(move |_app, event| {
+            if matches!(event, RunEvent::Exit) {
+                nar_exit.shutdown();
+            }
+        });
 }

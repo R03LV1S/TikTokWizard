@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/narration_voice/1",
+  "title": "Narration Voice Profile (Built-In or Cloned Sample)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "voice_id", "display_name", "backend", "kind", "languages", "consent_attested"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "voice_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.:-]{1,63}$" },
+    "display_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "backend": { "enum": ["os_sapi", "os_say", "espeak_ng", "piper", "kokoro", "f5_tts", "mms_tts"] },
+    "kind": { "enum": ["system", "neural_builtin", "cloned_local"] },
+    "languages": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "model_id": { "type": ["string", "null"] },
+    "sample_rate": { "type": "integer", "enum": [16000, 22050, 24000, 44100, 48000] },
+    "ref_audio_path": { "type": ["string", "null"] },
+    "ref_audio_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "ref_duration_sec": { "type": ["number", "null"], "minimum": 3.0, "maximum": 30.0 },
+    "ref_text": { "type": "string", "maxLength": 500 },
+    "trim_start_sec": { "type": "number", "minimum": 0 },
+    "trim_end_sec": { "type": ["number", "null"], "minimum": 0 },
+    "preview_wav_path": { "type": ["string", "null"] },
+    "consent_attested": { "type": "boolean" },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}

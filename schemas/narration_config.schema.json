@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/narration_config/1",
+  "title": "Narration Studio Global Preferences",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "synthesis", "cache", "ingestion_limits", "reader_defaults"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "engine": {
+      "type": "object",
+      "properties": {
+        "preferred_backend": { "enum": ["auto", "kokoro", "piper", "f5_tts", "mms_tts", "os_sapi", "os_say", "espeak_ng"] },
+        "compute": { "enum": ["auto", "gpu", "cpu"] },
+        "idle_unload_sec": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300 },
+        "allow_cloud_apis": { "const": false }
+      }
+    },
+    "synthesis": {
+      "type": "object",
+      "properties": {
+        "prefetch_low_watermark": { "type": "integer", "minimum": 1, "maximum": 6, "default": 2 },
+        "prefetch_high_watermark": { "type": "integer", "minimum": 2, "maximum": 16, "default": 6 },
+        "sentence_pause_ms": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 180 },
+        "paragraph_pause_ms": { "type": "integer", "minimum": 0, "maximum": 4000, "default": 550 },
+        "target_lufs": { "type": "number", "minimum": -24, "maximum": -12, "default": -18 },
+        "fade_ms": { "type": "integer", "minimum": 0, "maximum": 20, "default": 8 }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "properties": {
+        "max_audio_cache_mb": { "type": "integer", "minimum": 128, "maximum": 32768, "default": 2048 },
+        "autosave_interval_sec": { "type": "integer", "minimum": 1, "maximum": 60, "default": 3 }
+      }
+    },
+    "ingestion_limits": {
+      "type": "object",
+      "properties": {
+        "max_file_mb": { "type": "integer", "default": 100 },
+        "max_zip_uncompressed_mb": { "type": "integer", "default": 250 },
+        "max_zip_entries": { "type": "integer", "default": 5000 },
+        "max_pdf_pages": { "type": "integer", "default": 2000 },
+        "read_code_blocks": { "type": "boolean", "default": false },
+        "read_tables": { "type": "boolean", "default": true },
+        "read_speaker_notes": { "type": "boolean", "default": true },
+        "read_footnotes": { "type": "boolean", "default": false }
+      }
+    },
+    "reader_defaults": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "scope": { "enum": ["paragraph", "page"], "default": "paragraph" },
+        "font_scale": { "type": "number", "minimum": 0.8, "maximum": 2.0, "default": 1.0 }
+      }
+    }
+  }
+}

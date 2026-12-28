@@ -394,6 +394,42 @@ def _snap_word(p: dict) -> dict:
     }
 
 
+_NARRATION_SVC = None
+_EVENT_STDOUT = None
+_STDOUT_LOCK = None
+
+
+def _write_frame(stream, frame: dict) -> None:
+    if stream is None:
+        return
+    raw = json.dumps(frame, separators=(",", ":")) + "\n"
+    if _STDOUT_LOCK is not None:
+        with _STDOUT_LOCK:
+            stream.write(raw)
+            stream.flush()
+    else:
+        stream.write(raw)
+        stream.flush()
+
+
+def _get_narration_service():
+    global _NARRATION_SVC
+    if _NARRATION_SVC is None:
+        from .narration.service import NarrationService  # noqa: PLC0415
+
+        def _sink(method: str, payload: dict) -> None:
+            _write_frame(_EVENT_STDOUT, {
+                "protocol": PROTOCOL,
+                "correlation_id": "evt",
+                "kind": "event",
+                "method": method,
+                "payload": payload,
+            })
+
+        _NARRATION_SVC = NarrationService(event_sink=_sink)
+    return _NARRATION_SVC
+
+
 HANDLERS: dict[str, Callable[[dict], dict]] = {
     "ping": lambda p: {"pong": True, "echo": p},
     "capabilities": _caps,
@@ -403,6 +439,22 @@ HANDLERS: dict[str, Callable[[dict], dict]] = {
     "save_editor": _save_editor,
     "auto_heal": _auto_heal,
     "snap_word": _snap_word,
+    "narration.ingest": lambda p: _get_narration_service().ingest(p["path"], p.get("options")),
+    "narration.list_library": lambda p: _get_narration_service().list_library(),
+    "narration.get_doc": lambda p: _get_narration_service().get_doc(p["doc_id"]),
+    "narration.delete_doc": lambda p: _get_narration_service().delete_doc(p["doc_id"]),
+    "narration.save_session": lambda p: _get_narration_service().save_session(p["doc_id"], p.get("session") or p),
+    "narration.add_bookmark": lambda p: _get_narration_service().add_bookmark(p),
+    "narration.delete_bookmark": lambda p: _get_narration_service().delete_bookmark(p["bookmark_id"]),
+    "narration.reanchor_bookmarks": lambda p: _get_narration_service().reanchor_bookmarks(p["old_doc_id"], p["new_doc_id"]),
+    "narration.list_voices": lambda p: _get_narration_service().list_voices(p.get("lang")),
+    "narration.register_voice": lambda p: _get_narration_service().register_voice(p),
+    "narration.delete_voice": lambda p: _get_narration_service().delete_voice(p["voice_id"]),
+    "narration.synthesize_window": lambda p: _get_narration_service().synthesize_window(p),
+    "narration.cancel": lambda p: _get_narration_service().cancel(p.get("gen_id")),
+    "narration.unload_models": lambda p: _get_narration_service().unload_models(),
+    "narration.reset": lambda p: _get_narration_service().reset(p["scope"], bool(p.get("confirmed", False))),
+    "narration.export_audio": lambda p: _get_narration_service().export_audio(p),
 }
 
 
@@ -438,17 +490,33 @@ def handle(line: str) -> dict:
 
 
 def main() -> int:
+    import threading  # noqa: PLC0415
+
+    global _EVENT_STDOUT, _STDOUT_LOCK
     real_stdout = sys.stdout
+    _EVENT_STDOUT = real_stdout
+    _STDOUT_LOCK = threading.Lock()
     for line in sys.stdin:
         if line.strip():
+            # Allow narration.synthesize_window to stream asynchronously so narration.cancel executes immediately.
+            try:
+                peek = json.loads(line)
+            except Exception:
+                peek = {}
+            if peek.get("method") == "narration.synthesize_window":
+                def _run_async(raw_line: str = line) -> None:
+                    resp = handle(raw_line)
+                    _write_frame(real_stdout, resp)
+
+                threading.Thread(target=_run_async, daemon=True).start()
+                continue
             # Redirect stdout -> stderr during handler execution so library prints never corrupt NDJSON frames.
             sys.stdout = sys.stderr
             try:
                 resp = handle(line)
             finally:
                 sys.stdout = real_stdout
-            real_stdout.write(json.dumps(resp, separators=(",", ":")) + "\n")
-            real_stdout.flush()
+            _write_frame(real_stdout, resp)
     return 0
 
 

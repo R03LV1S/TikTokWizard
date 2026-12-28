@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/narration_plugin/1",
+  "title": "Narration Optional Plugin Manifest (TTS / Translator / Parser / OCR)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "plugin_id", "kind", "version", "entry_sha256", "hardware_tier", "offline_only"],
+  "properties": {
+    "protocol": { "const": "tw.plugin/1" },
+    "plugin_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$" },
+    "kind": { "enum": ["parser", "ocr", "translator", "tts"] },
+    "version": { "type": "string" },
+    "entry_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "hardware_tier": { "enum": ["cpu", "directml", "xpu", "cuda", "rocm", "mps"] },
+    "estimated_vram_mb": { "type": "integer", "minimum": 0 },
+    "offline_only": { "type": "boolean", "default": true },
+    "cloud_opt_in_required": { "type": "boolean", "default": false },
+    "capabilities": { "type": "object" }
+  }
+}

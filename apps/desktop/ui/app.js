@@ -1,5 +1,6 @@
 // UI shell: view routing + Tauri bindings. Degrades gracefully in a plain browser (no __TAURI__).
 import { initRenderStudio } from "./render_studio.js";
+import { initNarrationStudio } from "./narration_studio.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const invoke = window.__TAURI__?.core?.invoke;
@@ -8,6 +9,7 @@ const listen = window.__TAURI__?.event?.listen;
 
 const state = { audio: null, lyrics: null, ass: null, jobId: null, projects: [] };
 let studio = null;
+let narStudio = null;
 const AUDIO_EXT = /\.(mp3|wav|flac|m4a|ogg|aac|opus)$/i;
 const LYRIC_EXT = /\.(txt|lrc|srt|ass)$/i;
 const baseName = (p) => (p ? p.split(/[\\/]/).pop() : "");
@@ -808,16 +810,7 @@ $("#btn-save-editor").addEventListener("click", async () => {
   } catch (e) { setEditorStatus(`Error: ${e}`); }
 });
 
-// Render Studio initialized in boot() via initRenderStudio() from ./render_studio.js
-
-$("#btn-narrate").addEventListener("click", async () => {
-  if (!invoke) return;
-  $("#narrate-out").textContent = "Generating narration...";
-  try {
-    const res = await invoke("run_narration", { payload: { text: $("#narrate-text").value } });
-    $("#narrate-out").textContent = `Done: ${res.output_path}`;
-  } catch (e) { $("#narrate-out").textContent = `Error: ${e}`; }
-});
+// Render Studio & Narration Studio initialized in boot()
 
 const drop = $("#drop");
 const fileInput = $("#file-input");
@@ -896,7 +889,12 @@ if (listen) {
   listen("tauri://drag-drop", (e) => {
     drop.classList.remove("hover");
     const paths = e.payload?.paths || [];
-    if (paths.length) handleFiles(paths);
+    if (!paths.length) return;
+    if (document.querySelector('[data-view="narrate"]')?.classList.contains("active") && narStudio) {
+      narStudio.ingestFile(paths[0]);
+      return;
+    }
+    handleFiles(paths);
   });
 }
 
@@ -917,6 +915,7 @@ function saveAllSettings() {
 async function boot() {
   const dot = $("#dot"), label = $("#backend");
   studio = initRenderStudio({ invoke, convertFileSrc, listen, state, saveAllSettings, baseName });
+  narStudio = initNarrationStudio({ invoke, convertFileSrc, listen });
   if (!invoke) { dot.className = "dot err"; label.textContent = "preview mode (no Tauri runtime)"; return; }
   try {
     const [info, settings] = await Promise.all([invoke("app_info"), invoke("load_settings")]);

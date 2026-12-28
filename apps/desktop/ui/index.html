@@ -206,12 +206,131 @@
         </div>
       </div>
     </section>
-    <section data-view="narrate" class="glass panel">
-      <h1>Narration</h1>
-      <p class="muted">F5-TTS studio.</p>
-      <textarea id="narrate-text" class="glass-inset" rows="4" style="width:100%;margin-top:16px;padding:12px;color:var(--text)" placeholder="Enter narration text..."></textarea>
-      <button id="btn-narrate" class="glass" style="margin-top:12px;padding:10px 20px;cursor:pointer;color:var(--text)">Generate Narration</button>
-      <pre id="narrate-out" class="glass-inset mono" style="margin-top:16px">Ready.</pre>
+    <section data-view="narrate" class="glass panel editor-panel nar-panel">
+      <audio id="nar-audio" preload="auto"></audio>
+      <div class="editor-toolbar">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <h1 style="margin:0;font-size:1.25rem;white-space:nowrap">Narration Studio</h1>
+          <span id="nar-doc-badge" class="rs-badge" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">No document loaded</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="nar-reader-toggle" class="glass tb-btn active" title="Toggle Reader preview (R)">📖 Reader</button>
+          <button id="nar-export" class="glass tb-btn" style="color:var(--accent-2)" title="Export full audiobook MP3">⬇ Export MP3</button>
+        </div>
+      </div>
+
+      <div class="nar-grid">
+        <aside class="nar-sidebar glass-inset">
+          <button id="nar-attach" class="glass tb-btn rs-cta" style="width:100%;justify-content:center">＋ Attach Document</button>
+          <small class="muted" style="font-size:.71em;text-align:center">PDF · EPUB · PPTX · DOCX · MD · JSON · LaTeX · TXT</small>
+
+          <div class="nar-group">
+            <h3>Saved Library</h3>
+            <div id="nar-library" class="nar-library"></div>
+          </div>
+
+          <div class="nar-group">
+            <h3>Voice &amp; Cloning</h3>
+            <select id="nar-voice" class="rc-input" style="width:100%"></select>
+            <button id="nar-open-clone" class="glass tb-btn" style="width:100%;justify-content:center">＋ Register Local Voice Clone</button>
+          </div>
+
+          <div class="nar-group">
+            <h3>Language (Translate — Phase 3)</h3>
+            <select id="nar-lang" class="rc-input" style="width:100%" disabled title="Offline NLLB-200 / MarianMT translation lands in Phase 3">
+              <option value="en">Original Language (Offline)</option>
+            </select>
+          </div>
+
+          <div class="nar-group">
+            <h3>Dynamic Pauses (Live)</h3>
+            <label class="rs-row"><span>Sentence</span><span class="nar-mini-ctrl"><input id="nar-pause-sent" type="number" min="0" max="2000" step="20" value="180" class="wi-num" /> ms</span></label>
+            <label class="rs-row"><span>Paragraph</span><span class="nar-mini-ctrl"><input id="nar-pause-para" type="number" min="0" max="4000" step="50" value="550" class="wi-num" /> ms</span></label>
+          </div>
+
+          <details class="nar-group">
+            <summary style="cursor:pointer;font-size:.76em;color:var(--muted)">Quick Text Read</summary>
+            <textarea id="narrate-text" class="glass-inset" rows="3" style="width:100%;margin-top:6px;padding:8px;color:var(--text)" placeholder="Type short text to speak..."></textarea>
+            <button id="btn-narrate" class="glass tb-btn" style="width:100%;margin-top:6px;justify-content:center">Speak Text</button>
+          </details>
+
+          <div style="display:flex;gap:6px;margin-top:auto">
+            <button id="nar-reset-cache" class="glass tb-btn" style="flex:1;font-size:.72em" title="Delete cached audio only; documents & voices stay safe">Purge Cache</button>
+            <button id="nar-reset-sessions" class="glass tb-btn" style="flex:1;font-size:.72em" title="Reset reading positions & bookmarks">Reset Places</button>
+          </div>
+        </aside>
+
+        <div class="nar-main">
+          <div id="nar-ocr-banner" class="nar-ocr-banner" style="display:none">⚠ Scanned image-only PDF detected — no embedded text layer found. Local OCR plugin support arrives in Phase 3.</div>
+
+          <div id="nar-reader-wrap" class="nar-reader-wrap glass-inset">
+            <div class="nar-reader-bar">
+              <div style="display:flex;align-items:center;gap:6px">
+                <select id="nar-scope" class="rc-input" style="min-width:110px">
+                  <option value="paragraph">Paragraph</option>
+                  <option value="page">Full Page</option>
+                </select>
+                <button id="nar-font-dec" class="glass tb-btn" title="Smaller text">A−</button>
+                <button id="nar-font-inc" class="glass tb-btn" title="Larger text">A+</button>
+              </div>
+              <button id="nar-add-bm" class="glass tb-btn" style="color:#ffd166" title="Add bookmark (B)">★ Bookmark</button>
+            </div>
+            <div id="nar-reader" class="nar-reader"></div>
+            <div id="nar-bookmarks" class="nar-bookmarks"></div>
+          </div>
+
+          <div class="nar-transport glass-inset">
+            <div class="nar-prog-row">
+              <div class="nar-prog-track"><i id="nar-progress-fill"></i></div>
+              <span id="nar-progress-text" class="mono muted" style="padding:0;font-size:.76em;white-space:nowrap">0%</span>
+            </div>
+            <div class="nar-deck">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <button id="nar-prev-para" class="glass tb-btn" title="Previous paragraph (Shift+←)">◀¶</button>
+                <button id="nar-prev-sent" class="glass tb-btn" title="Previous sentence / restart (←)">◀S</button>
+                <button id="nar-play" class="glass tb-btn" style="color:var(--accent-2);border-color:rgba(37,244,238,.4);min-width:96px;justify-content:center" title="Play / Pause (Space)">▶ Play</button>
+                <button id="nar-next-sent" class="glass tb-btn" title="Next sentence (→)">S▶</button>
+                <button id="nar-next-para" class="glass tb-btn" title="Next paragraph (Shift+→)">¶▶</button>
+                <button id="nar-stop" class="glass tb-btn" title="Stop (Esc×2)">⏹</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="muted" style="font-size:.76em">Speed</span>
+                <input id="nar-speed" type="range" min="0.5" max="3.0" step="0.05" value="1.0" style="width:92px;accent-color:var(--accent-2)" />
+                <span id="nar-speed-val" class="mono" style="padding:0;font-size:.78em;min-width:44px">1.00x</span>
+                <button class="mode-pill" data-nar-spd="0.75">0.75x</button>
+                <button class="mode-pill active" data-nar-spd="1">1x</button>
+                <button class="mode-pill" data-nar-spd="1.5">1.5x</button>
+                <button class="mode-pill" data-nar-spd="2">2x</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px">
+                <button id="nar-mute" class="vp-vol-btn" title="Mute / Unmute">🔊</button>
+                <input id="nar-vol" type="range" min="0" max="1" step="0.05" value="1" class="vp-vol-slider" />
+              </div>
+            </div>
+            <div id="nar-status" class="muted" style="font-size:.76em;text-align:left;min-height:1.2em">Ready.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="nar-clone-modal" class="nar-modal" style="display:none">
+        <div class="glass nar-modal-card">
+          <h3 style="margin:0 0 10px">Register Local Voice Sample</h3>
+          <label class="nar-field"><span>Voice Name</span><input id="nar-clone-name" class="rc-input" placeholder="My Voice" /></label>
+          <label class="nar-field"><span>Reference Audio (3–30s WAV/MP3)</span>
+            <div style="display:flex;gap:6px"><input id="nar-clone-path" class="rc-input" style="flex:1" placeholder="Choose audio file..." /><button id="nar-clone-pick" class="glass tb-btn">Browse</button></div>
+          </label>
+          <label class="nar-field"><span>Transcript (optional, improves F5-TTS)</span><input id="nar-clone-reftext" class="rc-input" placeholder="Words spoken in the clip" /></label>
+          <label class="nar-field"><span>Language</span><select id="nar-clone-lang" class="rc-input"><option value="en">English</option><option value="es">Spanish</option><option value="fa">Persian</option><option value="zh">Chinese</option></select></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:.8em;text-align:left;margin:8px 0">
+            <input id="nar-clone-consent" type="checkbox" style="margin-top:3px" />
+            <span>I confirm I have permission/consent to clone this voice locally. Audio never leaves my device.</span>
+          </label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+            <button id="nar-clone-cancel" class="glass tb-btn">Cancel</button>
+            <button id="nar-clone-save" class="glass tb-btn rs-cta">Save Local Voice</button>
+          </div>
+        </div>
+      </div>
     </section>
     <section data-view="system" class="glass panel">
       <h1>Settings</h1>

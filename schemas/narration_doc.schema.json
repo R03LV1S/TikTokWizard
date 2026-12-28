@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tw://schemas/narration_doc/1",
+  "title": "Narration Document AST (Immutable Snapshot)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "doc_id", "norm_rules_version", "source", "stats", "status", "pages", "created_at"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "doc_id": { "type": "string", "pattern": "^tw1:[0-9a-f]{64}$" },
+    "norm_rules_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "title": { "type": "string" },
+    "author": { "type": ["string", "null"] },
+    "detected_lang": { "type": "string", "minLength": 2, "maxLength": 16 },
+    "status": { "enum": ["ready", "needs_ocr", "partial", "unsupported"] },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "format", "sha256", "size_bytes", "encoding"],
+      "properties": {
+        "filename": { "type": "string" },
+        "original_path": { "type": ["string", "null"] },
+        "snapshot_path": { "type": ["string", "null"] },
+        "format": {
+          "enum": ["txt", "md", "json", "jsonl", "latex", "pdf", "epub", "pptx", "ppt", "docx", "rtf", "html", "csv", "yaml", "xml", "unknown_text"]
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "encoding": { "type": "string" }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page_count", "paragraph_count", "sentence_count", "word_count", "est_duration_sec"],
+      "properties": {
+        "page_count": { "type": "integer", "minimum": 1 },
+        "paragraph_count": { "type": "integer", "minimum": 0 },
+        "sentence_count": { "type": "integer", "minimum": 0 },
+        "word_count": { "type": "integer", "minimum": 0 },
+        "est_duration_sec": { "type": "number", "minimum": 0 }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page_index", "label", "paragraphs"],
+        "properties": {
+          "page_index": { "type": "integer", "minimum": 0 },
+          "label": { "type": "string" },
+          "section_title": { "type": ["string", "null"] },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["paragraph_index", "kind", "para_sha256", "raw_text", "sentences"],
+              "properties": {
+                "paragraph_index": { "type": "integer", "minimum": 0 },
+                "kind": { "enum": ["heading", "body", "list_item", "quote", "code", "table", "speaker_note", "footnote", "caption"] },
+                "para_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "raw_text": { "type": "string" },
+                "speak_default": { "type": "boolean", "default": true },
+                "sentences": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["sentence_index", "raw_text", "spoken_text", "char_start", "char_end"],
+                    "properties": {
+                      "sentence_index": { "type": "integer", "minimum": 0 },
+                      "raw_text": { "type": "string" },
+                      "spoken_text": { "type": "string" },
+                      "char_start": { "type": "integer", "minimum": 0 },
+                      "char_end": { "type": "integer", "minimum": 0 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

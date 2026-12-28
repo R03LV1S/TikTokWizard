@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "norm_rules_version": "1.0",
+  "tooling_boundary": {
+    "runtime": "Tauri + tw.ipc/1 + asset: protocol only (zero MCP calls on hot audio path)",
+    "dev_ci": "Optional MCP/skills for schema lint, golden fixtures, and benchmark gates"
+  },
+  "parser_capabilities": {
+    "pdf":     { "supports_pages": true,  "supports_notes": false, "supports_tables": true,  "supports_outline": true,  "needs_ocr_fallback": true },
+    "epub":    { "supports_pages": true,  "supports_notes": true,  "supports_tables": true,  "supports_outline": true,  "needs_ocr_fallback": false },
+    "pptx":    { "supports_pages": true,  "supports_notes": true,  "supports_tables": true,  "supports_outline": false, "needs_ocr_fallback": false },
+    "docx":    { "supports_pages": false, "supports_notes": true,  "supports_tables": true,  "supports_outline": true,  "needs_ocr_fallback": false },
+    "md":      { "supports_pages": false, "supports_notes": false, "supports_tables": true,  "supports_outline": true,  "needs_ocr_fallback": false },
+    "latex":   { "supports_pages": false, "supports_notes": false, "supports_tables": true,  "supports_outline": true,  "needs_ocr_fallback": false },
+    "json":    { "supports_pages": false, "supports_notes": false, "supports_tables": false, "supports_outline": true,  "needs_ocr_fallback": false },
+    "html":    { "supports_pages": false, "supports_notes": false, "supports_tables": true,  "supports_outline": true,  "needs_ocr_fallback": false },
+    "txt":     { "supports_pages": false, "supports_notes": false, "supports_tables": false, "supports_outline": false, "needs_ocr_fallback": false }
+  },
+  "ocr_slot": {
+    "kind": "ocr",
+    "status": "deferred_phase_3",
+    "candidates": ["tesseract", "rapidocr"],
+    "offline_only": true
+  },
+  "tts_backends": {
+    "os_sapi":   { "os": ["windows"], "hardware_tier": "cpu", "vram_mb": 0,    "supports_clone": false, "word_timings": true,  "offline_only": true, "phase": 1 },
+    "os_say":    { "os": ["macos"],   "hardware_tier": "cpu", "vram_mb": 0,    "supports_clone": false, "word_timings": false, "offline_only": true, "phase": 1 },
+    "espeak_ng": { "os": ["linux"],   "hardware_tier": "cpu", "vram_mb": 0,    "supports_clone": false, "word_timings": false, "offline_only": true, "phase": 1 },
+    "piper":     { "os": ["windows", "linux", "macos"], "hardware_tier": "cpu", "vram_mb": 0,    "supports_clone": false, "word_timings": false, "offline_only": true, "phase": 2 },
+    "kokoro":    { "os": ["windows", "linux", "macos"], "hardware_tier": "xpu", "vram_mb": 1200, "supports_clone": false, "word_timings": false, "offline_only": true, "phase": 2 },
+    "f5_tts":    { "os": ["windows", "linux", "macos"], "hardware_tier": "xpu", "vram_mb": 4096, "supports_clone": true,  "word_timings": false, "offline_only": true, "phase": 2 },
+    "mms_tts":   { "os": ["windows", "linux", "macos"], "hardware_tier": "xpu", "vram_mb": 1024, "supports_clone": false, "word_timings": false, "offline_only": true, "phase": 2 }
+  },
+  "translator_backends": {
+    "nllb_ct2":   { "runtime": "ctranslate2", "vram_mb": 1800, "languages": 200, "offline_only": true, "phase": 3 },
+    "marian_ct2": { "runtime": "transformers", "vram_mb": 600, "languages": 2,   "offline_only": true, "phase": 3 }
+  },
+  "prefetch": {
+    "low_watermark": 2,
+    "high_watermark": 6,
+    "cache_excludes": ["live_speed", "sentence_pause_ms", "paragraph_pause_ms"]
+  },
+  "reset_scopes": ["purge_cache", "reset_sessions", "factory_wipe_voices"]
+}
