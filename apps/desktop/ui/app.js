@@ -347,15 +347,19 @@ $("#btn-stop-preview").addEventListener("click", () => {
   const audioEl = $("#sync-audio");
   if (audioEl) { audioEl.currentTime = 0; $("#sync-clock").textContent = `0:00.00 / ${fmtClock(audioEl.duration || 0)}`; }
 });
-let tlLine = null, tlWinStart = 0, tlWinEnd = 1, tlPad = 0.5;
-function renderDragTimeline(line) {
+let tlLine = null, tlWinStart = 0, tlWinEnd = 1, tlPad = 0.5, tlPanOffset = 0;
+function renderDragTimeline(line, keepPan = false) {
   const track = $("#drag-timeline");
   if (!line || !line.words?.length) return;
+  if (!keepPan && line !== tlLine) tlPanOffset = 0;
   tlLine = line;
   const lStart = Math.min(...line.words.map((w) => w.start_sec ?? 0));
   const lEnd = Math.max(...line.words.map((w) => w.end_sec ?? lStart + 0.2));
-  tlWinStart = Math.max(0, lStart - tlPad);
-  tlWinEnd = Math.max(tlWinStart + 0.5, lEnd + tlPad);
+  const baseSpan = Math.max(0.5, (lEnd + tlPad) - Math.max(0, lStart - tlPad));
+  const rawStart = Math.max(0, lStart - tlPad) + tlPanOffset;
+  const maxDur = $("#sync-audio")?.duration || Infinity;
+  tlWinStart = Math.max(0, Math.min(maxDur > 0 && Number.isFinite(maxDur) ? Math.max(0, maxDur - baseSpan) : rawStart, rawStart));
+  tlWinEnd = tlWinStart + baseSpan;
   const span = tlWinEnd - tlWinStart;
   $("#tl-range").textContent = `${tlWinStart.toFixed(2)}s – ${tlWinEnd.toFixed(2)}s`;
   const ruler = $("#tl-ruler");
@@ -489,7 +493,39 @@ const startScrub = (ev) => {
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
 };
-$("#drag-timeline").addEventListener("mousedown", startScrub);
+const startPanOrSeek = (ev) => {
+  if (ev.target.closest(".tl-bubble") || !tlLine) return;
+  const track = $("#drag-timeline");
+  const rect = track.getBoundingClientRect();
+  const x0 = ev.clientX;
+  const pan0 = tlPanOffset;
+  const winStart0 = tlWinStart;
+  const span = Math.max(0.5, tlWinEnd - tlWinStart);
+  let moved = false;
+  track.style.cursor = "grabbing";
+  const onMove = (m) => {
+    const dx = m.clientX - x0;
+    if (!moved && Math.abs(dx) < 4) return;
+    moved = true;
+    // Dragging left moves timeline forward; dragging right moves it back
+    const dt = -(dx / rect.width) * span;
+    const baseStart = Math.max(0, winStart0 - pan0);
+    const maxStart = $("#sync-audio")?.duration ? Math.max(0, $("#sync-audio").duration - span) : Infinity;
+    const targetStart = Math.max(0, Math.min(maxStart, winStart0 + dt));
+    tlPanOffset = targetStart - baseStart;
+    renderDragTimeline(tlLine, true);
+  };
+  const onUp = (u) => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    track.style.cursor = "grab";
+    if (!moved) seekTimelineAt(u, true);
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+};
+$("#drag-timeline").style.cursor = "grab";
+$("#drag-timeline").addEventListener("mousedown", startPanOrSeek);
 $("#tl-ruler").style.cursor = "pointer";
 $("#tl-ruler").addEventListener("mousedown", startScrub);
 
