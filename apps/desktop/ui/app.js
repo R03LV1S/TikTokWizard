@@ -855,14 +855,12 @@ if (listen) {
     if (out && $("#align-progress-wrap").style.display === "block") {
       out.textContent += `\n${msg}`;
       out.scrollTop = out.scrollHeight;
-      if (/UserWarning|FutureWarning|DeprecationWarning| - WARNING - /i.test(msg)) {
+      if (/UserWarning|FutureWarning|DeprecationWarning| - WARNING - /i.test(msg) && !/MPEG_LAYER_III/i.test(msg)) {
         const wrap = $("#align-warn-wrap"), w = $("#align-warn"), btn = $("#btn-warn-action");
         wrap.style.display = "flex";
         w.style.background = "rgba(245, 165, 36, .16)";
         w.style.color = "#f5a524";
-        w.textContent = /MPEG_LAYER_III/i.test(msg)
-          ? "⚠ Normal for MP3: compressed audio has no bit depth, outputting standard 16-bit WAV stems."
-          : "⚠ Harmless library warning (safe to ignore)";
+        w.textContent = "⚠ Harmless library warning (safe to ignore)";
         btn.textContent = "Dismiss";
         btn.onclick = () => { wrap.style.display = "none"; };
       } else if (/Traceback|CRITICAL|Error:/i.test(msg)) {
