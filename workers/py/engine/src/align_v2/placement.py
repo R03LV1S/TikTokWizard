@@ -566,11 +566,14 @@ def snap_late_lines(
         line_start = float(g[0]["start_sec"])
         line_end = float(g[-1]["end_sec"])
         if idx == 0:
-            continue  # no causal anchor for the first line
-        prev_g = sorted(
-            groups[order[idx - 1]], key=lambda x: (float(x["start_sec"]), float(x["end_sec"]))
-        )
-        prev_end = float(prev_g[-1]["end_sec"])
+            # First line has no previous line; allow lexical ASR onset match within
+            # [max(0.0, line_start - max_shift_sec), line_start + lookahead_sec].
+            prev_end = max(0.0, line_start - max_shift_sec)
+        else:
+            prev_g = sorted(
+                groups[order[idx - 1]], key=lambda x: (float(x["start_sec"]), float(x["end_sec"]))
+            )
+            prev_end = float(prev_g[-1]["end_sec"])
 
         fired = False
         had_candidates = False
@@ -596,6 +599,9 @@ def snap_late_lines(
                 if match:
                     onset = min(c[0] for c in match)
                     slot_end = max(c[1] for c in match)
+                elif idx == 0:
+                    onset = None
+                    slot_end = line_end
                 else:
                     onset = cands[0][0]
                     slot_end = cands[0][1]
@@ -603,10 +609,10 @@ def snap_late_lines(
                 # line's current position (onsets at/after it are the next
                 # line's territory, e.g. "Ya" after the crushed "(Hello?)")
                 pre = [c for c in cands if c[0] < line_start]
-                if pre:
+                if pre and onset is not None:
                     slot_end = max(c[1] for c in pre)
 
-                target = max(onset, prev_end + P2_EDGE)
+                target = max(onset, prev_end + P2_EDGE) if onset is not None else line_start
                 shift = line_start - target
                 if min_late_sec <= shift <= max_shift_sec:
                     for x in g:
