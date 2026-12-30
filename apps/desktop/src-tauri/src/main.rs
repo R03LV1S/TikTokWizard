@@ -9,8 +9,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, Plugin, RunEvent, State};
-use tauri_plugin_updater::UpdaterExt;
+use tauri::{AppHandle, Emitter, RunEvent, State};
 use tw_core::narration::{LeaseMode, LeaseOwner};
 use tw_ipc::{read_frame, write_frame, Envelope, Kind, PROTOCOL};
 
@@ -370,24 +369,12 @@ fn main() {
     let nar_host = Arc::new(NarrationHost::default());
     let nar_exit = Arc::clone(&nar_host);
     tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(nar_host)
         .invoke_handler(tauri::generate_handler![
             app_info, content_id, load_settings, save_settings, backup_project_files, load_manifest, delete_project, clear_cache, factory_reset,
             open_folder, open_path, pick_files, pick_media, probe_capabilities, run_alignment, run_render, run_narration, save_editor, run_auto_heal, cancel_worker, snap_word,
             narration::pick_narration_doc, narration::pick_voice_sample, narration::narration_call, narration::narration_acquire_budget, narration::narration_release_budget
         ])
-        .setup(|app| {
-            let app_handle = app.app_handle();
-            tauri::async_runtime::spawn(async move {
-                if let Ok(update) = app_handle.check_update().await {
-                    if update.available {
-                        let _ = app_handle.download_and_install_update().await;
-                    }
-                }
-            });
-            Ok(())
-        })
         .build(tauri::generate_context!())
         .expect("failed to build TikTokWizard desktop shell")
         .run(move |_app, event| {

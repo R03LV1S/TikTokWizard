@@ -3,7 +3,7 @@
   "productName": "TikTok Wizard",
   "identifier": "com.r03lv1s.tiktokwizard",
   "version": "2.0.0",
-  "build": { "frontendDist": "../ui", "devPath": "../ui", "devUrl": "http://localhost:1420" },
+  "build": { "frontendDist": "../ui", "devUrl": "http://localhost:1420" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
@@ -13,14 +13,6 @@
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost https://asset.localhost blob: data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost https://asset.localhost blob: data:",
       "assetProtocol": { "enable": true, "scope": ["**"] }
-    },
-    "updater": {
-      "active": true,
-      "dialog": true,
-      "pubkey": "DUMMY_PUBKEY_REPLACE_WITH_REAL_PUBKEY_AFTER_FIRST_SIGNING",
-      "endpoints": ["https://github.com/R03LV1S/TikTokWizard/releases/latest/download/latest.json"],
-      "timeout": 30,
-      "version": "2.0.0"
     }
   },
   "bundle": { "active": true, "targets": "all" }
