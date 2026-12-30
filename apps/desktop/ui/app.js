@@ -291,9 +291,11 @@ $("#btn-ff5").addEventListener("click", () => seekDelta(5));
 const setPlaybackSpeed = (rate) => {
   const audioEl = $("#sync-audio");
   if (audioEl) audioEl.playbackRate = rate;
+  $("#btn-spd-quarter")?.classList.toggle("active", rate === 0.25);
   $("#btn-spd-half").classList.toggle("active", rate === 0.5);
   $("#btn-spd-1x").classList.toggle("active", rate === 1);
 };
+$("#btn-spd-quarter")?.addEventListener("click", () => setPlaybackSpeed(0.25));
 $("#btn-spd-half").addEventListener("click", () => setPlaybackSpeed(0.5));
 $("#btn-spd-1x").addEventListener("click", () => setPlaybackSpeed(1));
 $("#btn-play-full").addEventListener("click", () => {
