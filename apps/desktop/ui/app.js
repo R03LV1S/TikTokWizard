@@ -674,6 +674,20 @@ function renderSyncEditor() {
     playBtn.textContent = "▶";
     playBtn.onclick = (e) => { e.stopPropagation(); renderDragTimeline(line); playLinePreview(line); };
     row.appendChild(playBtn);
+    const lockLineBtn = document.createElement("button");
+    lockLineBtn.className = "play-line";
+    const allLocked = (line.words || []).length > 0 && (line.words || []).every((w) => (w.confidence ?? w.conf ?? 1) >= 0.91);
+    lockLineBtn.title = "Lock entire sentence confidence to 1.00";
+    lockLineBtn.textContent = "✓";
+    if (allLocked) { lockLineBtn.style.color = "#31d07c"; lockLineBtn.style.borderColor = "rgba(49,208,124,.45)"; }
+    lockLineBtn.onclick = (e) => {
+      e.stopPropagation();
+      (line.words || []).forEach((w) => { w.confidence = 1.0; w.is_cemented = true; });
+      setEditorStatus(`✓ Locked sentence (${(line.words || []).length} words) to 1.00`);
+      renderSyncEditor();
+      renderDragTimeline(line);
+    };
+    row.appendChild(lockLineBtn);
     const ts = document.createElement("button");
     ts.className = "word-ts" + (selectedTarget === line ? " selected" : "");
     ts.title = "Click to edit entire line";
@@ -824,6 +838,22 @@ function setEditorStatus(msg) {
   clearTimeout(editorStatusTimer);
   if (msg) editorStatusTimer = setTimeout(() => { $("#editor-status").textContent = ""; }, 5000);
 }
+
+$("#wi-lock-conf")?.addEventListener("click", () => {
+  if (!selectedTarget) { setEditorStatus("Select a word or sentence first."); return; }
+  if (Array.isArray(selectedTarget.words)) {
+    selectedTarget.words.forEach((w) => { w.confidence = 1.0; w.is_cemented = true; });
+    setEditorStatus(`✓ Locked sentence (${selectedTarget.words.length} words) to 1.00`);
+    renderSyncEditor();
+    renderDragTimeline(selectedTarget);
+  } else {
+    selectedTarget.confidence = 1.0;
+    selectedTarget.is_cemented = true;
+    setEditorStatus(`✓ Locked "${selectedTarget.text || selectedTarget.word || ""}" to 1.00`);
+    renderSyncEditor();
+    if (tlLine) renderDragTimeline(tlLine);
+  }
+});
 
 $("#btn-save-editor").addEventListener("click", async () => {
   if (!invoke || !state.ass || !state.lines?.length) { setEditorStatus("Run alignment first."); return; }
