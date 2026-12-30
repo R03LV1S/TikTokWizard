@@ -3473,7 +3473,7 @@ dependencies = [
 
 [[package]]
 name = "tiktokwizard-desktop"
-version = "2.0.0-alpha.1"
+version = "2.0.0"
 dependencies = [
  "rfd",
  "serde",
@@ -3704,7 +3704,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "tw-core"
-version = "2.0.0-alpha.1"
+version = "2.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3714,7 +3714,7 @@ dependencies = [
 
 [[package]]
 name = "tw-ipc"
-version = "2.0.0-alpha.1"
+version = "2.0.0"
 dependencies = [
  "serde",
  "serde_json",

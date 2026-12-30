@@ -1,6 +1,6 @@
 [project]
 name = "tiktokwizard-workers"
-version = "2.0.0a1"
+version = "2.0.0"
 requires-python = ">=3.11,<3.12"
 description = "TikTokWizard V2 Python worker mesh (alignment / stems / render / narration)"
 

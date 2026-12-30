@@ -85,7 +85,7 @@ The app includes the Tauri updater plugin. When a new release is published:
 
 ## Versioning
 
-Versions follow SemVer (e.g., `2.0.0-alpha.1`). Update the version in:
+Versions follow SemVer (e.g., `2.0.0`). Update the version in:
 - `Cargo.toml` (workspace package version)
 - `tauri.conf.json` (app version and updater version)
 
