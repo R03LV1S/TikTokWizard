@@ -13,10 +13,10 @@ TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensu
 | 🎯 **Auto Alignment** | Greenfield v5.10 engine: vocal stem separation (BS-Roformer / Kim Vocal 2) → Whisper transcription → dual-CTC consensus → bidirectional triangulation. Word-level timestamps, fully offline. |
 | ✏️ **Sync Editor** | Drag-and-drop timeline, ±10/50 ms nudge buttons, 0.5× playback, manual mode, acoustic **Auto-Snap** to the vocal stem, and a live 9:16 preview while you edit. |
 | 🎬 **Render Studio** | Real-time Web Audio FFT preview with 10 presets, 17 visualizers, 7 lyric styles, particles, backdrop video/image, vinyl rig, Post-FX, and TikTok UI safe-zone overlay. Renders hardware-encoded 9:16 MP4 via FFmpeg. |
-| 🎙️ **Narration** | F5-TTS voice generation with an offline Windows SAPI fallback. |
+| 🎙️ **Narration Studio** | Isolated `.venv-narration` reader & TTS studio: attach **PDF / EPUB / PPTX / DOCX / MD / JSON / LaTeX / TXT**, toggleable Paragraph/Page Reader, pause/prev-next sentence & paragraph, live pitch-locked `0.5×–3.0×` speed, persistent bookmarks with 3-tier re-anchoring, offline **NLLB-200** translation, optional local OCR hook, GPU-first **Kokoro / F5-TTS / MMS-TTS** + CPU **Piper / Windows SAPI**, and MP3/M4B/WAV export. |
 | ⚙️ **Settings** | Auto/GPU/CPU compute selection, stem-separator choice, bidirectional CTC toggle, cache & factory reset, system diagnostics. |
 
-**Supported inputs:** audio `.mp3` `.wav` `.flac` `.m4a` `.ogg` `.aac` `.opus` · lyrics `.txt` `.lrc` `.srt` `.ass`
+**Supported inputs:** audio `.mp3` `.wav` `.flac` `.m4a` `.ogg` `.aac` `.opus` · lyrics `.txt` `.lrc` `.srt` `.ass` · narration docs `.pdf` `.epub` `.pptx` `.ppt` `.docx` `.md` `.json` `.jsonl` `.tex` `.latex` `.html` `.txt` `.csv` `.yaml`
 
 ---
 
@@ -35,8 +35,9 @@ Click this link to download the ZIP file:
 4. Open the new **`TikTokWizard-main`** folder.
 
 ### Step 3: Start TikTok Wizard
-- **Windows:** Double-click **`Start TikTok Wizard.bat`**.
-- **macOS / Linux:** Open Terminal in that folder and run `sh run.sh`.
+- **Universal (any OS):** Run `python launch.py` (auto-detects OS, GPU, and CPU; sets up environments, verifies GPU PyTorch, downloads or builds the app, and launches it).
+- **Windows shortcut:** Double-click **`Start TikTok Wizard.bat`** (delegates to `launch.py`).
+- **macOS / Linux shortcut:** Run `sh run.sh` (delegates to `launch.py`).
 
 That's it! On the very first run, the launcher sets up your Python environment, checks your GPU, builds the app, and asks if you want a **TikTok Wizard** shortcut on your Desktop.
 
