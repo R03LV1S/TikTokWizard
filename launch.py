@@ -237,21 +237,45 @@ def build_from_source(quiet: bool = False) -> bool:
         return False
 
 
+def _venv_python(venv_name: str) -> Path:
+    is_win = platform.system() == "Windows"
+    return ROOT / venv_name / ("Scripts" if is_win else "bin") / ("python.exe" if is_win else "python")
+
+
 def install_python_worker(quiet: bool = False) -> None:
-    """Set up the Python worker environment with uv and enforce GPU PyTorch wheels."""
-    venv_python = ROOT / ".venv" / ("Scripts" if platform.system() == "Windows" else "bin") / ("python.exe" if platform.system() == "Windows" else "python")
+    """Set up the isolated Karaoke Python worker environment (.venv) with uv and GPU PyTorch."""
+    venv_python = _venv_python(".venv")
     if not venv_python.exists():
-        log("Creating Python virtual environment...")
-        run(["uv", "venv", "--python", "3.11"], cwd=ROOT)
+        log("Creating Karaoke Python virtual environment (.venv)...")
+        run(["uv", "venv", ".venv", "--python", "3.11"], cwd=ROOT)
     req_lock = ROOT / "workers" / "py" / "engine" / "requirements.lock.txt"
     if req_lock.exists() and venv_python.exists():
-        log("Installing Python worker dependencies...")
+        log("Installing Karaoke worker dependencies...")
         run(["uv", "pip", "sync", str(req_lock), "--python", str(venv_python)],
             cwd=ROOT, check=False)
     gpu_script = ROOT / "scripts" / "ensure_gpu_stack.py"
     if gpu_script.exists() and venv_python.exists():
-        log("Verifying GPU PyTorch stack...")
+        log("Verifying Karaoke GPU PyTorch stack...")
         run([str(venv_python), str(gpu_script)], cwd=ROOT, check=False)
+
+
+def install_narration_worker(quiet: bool = False) -> None:
+    """Set up the isolated Narration Studio environment (.venv-narration) with uv and GPU PyTorch."""
+    req_nar = ROOT / "workers" / "py" / "tw_worker" / "narration" / "requirements-narration.txt"
+    if not req_nar.exists():
+        return
+    venv_python = _venv_python(".venv-narration")
+    if not venv_python.exists():
+        log("Creating isolated Narration Studio environment (.venv-narration)...")
+        run(["uv", "venv", ".venv-narration", "--python", "3.11"], cwd=ROOT)
+    if venv_python.exists():
+        log("Installing Narration Studio dependencies (.venv-narration)...")
+        run(["uv", "pip", "install", "--python", str(venv_python), "-r", str(req_nar)],
+            cwd=ROOT, check=False)
+        gpu_script = ROOT / "scripts" / "ensure_gpu_stack.py"
+        if gpu_script.exists():
+            log("Verifying Narration GPU PyTorch stack...")
+            run([str(venv_python), str(gpu_script)], cwd=ROOT, check=False)
 
 
 def create_shortcut() -> None:
@@ -311,6 +335,7 @@ def main() -> None:
         sys.exit(1)
 
     install_python_worker(quiet=args.quiet)
+    install_narration_worker(quiet=args.quiet)
 
     if EXE_PATH.exists():
         log("Pre-built executable found.")

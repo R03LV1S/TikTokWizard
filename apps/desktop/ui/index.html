@@ -216,7 +216,12 @@
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button id="nar-reader-toggle" class="glass tb-btn active" title="Toggle Reader preview (R)">📖 Reader</button>
-          <button id="nar-export" class="glass tb-btn" style="color:var(--accent-2)" title="Export full audiobook MP3">⬇ Export MP3</button>
+          <select id="nar-export-fmt" class="rc-input" style="min-width:118px" title="Export format">
+            <option value="m4b">M4B (Chapters)</option>
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV</option>
+          </select>
+          <button id="nar-export" class="glass tb-btn" style="color:var(--accent-2)" title="Export full audiobook">⬇ Export</button>
         </div>
       </div>
 
@@ -232,7 +237,10 @@
 
           <div class="nar-group">
             <h3>Voice &amp; Cloning</h3>
-            <select id="nar-voice" class="rc-input" style="width:100%"></select>
+            <div style="display:flex;gap:6px">
+              <select id="nar-voice" class="rc-input" style="flex:1;min-width:0"></select>
+              <button id="nar-preview-voice" class="glass tb-btn" title="Preview selected voice">🔊</button>
+            </div>
             <div id="nar-backends" class="muted" style="font-size:.69em;line-height:1.4"></div>
             <button id="nar-open-clone" class="glass tb-btn" style="width:100%;justify-content:center">＋ Register Local Voice Clone</button>
           </div>

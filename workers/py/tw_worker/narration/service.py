@@ -620,6 +620,42 @@ class NarrationService:
             return {"scope": scope, "removed_count": count}
         raise ValueError(f"Unknown reset scope: {scope!r}")
 
+    def preview_voice(self, voice_id: str | None = None, text: str | None = None) -> dict[str, Any]:
+        """Synthesize a short one-shot voice preview without touching document bookmarks."""
+        voice = self._find_voice(voice_id)
+        sample_text = (text or "Hello! This is a preview of your selected narration voice.").strip()[:200]
+        backend = str(voice.get("backend") or "os_sapi")
+        slug = "".join(c if c.isalnum() else "_" for c in voice["voice_id"])[:48]
+        out_wav = self.cache_dir / f"preview_{slug}.wav"
+        tmp_wav = self.cache_dir / f"preview_{slug}.raw.wav"
+        used_backend = backend
+        used_device = "cpu"
+        target_lang = str((voice.get("languages") or ["en"])[0])
+
+        if backend == "kokoro" and is_kokoro_available():
+            used_device = self._kokoro.synthesize(sample_text, tmp_wav, voice_preset=str(voice.get("model_id") or "af_heart"), lang=target_lang, compute_pref=self._compute_pref)
+        elif backend == "f5_tts" and is_f5_available() and voice.get("ref_audio_path"):
+            used_device = self._f5.synthesize(sample_text, tmp_wav, ref_audio_path=str(voice["ref_audio_path"]), ref_text=str(voice.get("ref_text") or ""), compute_pref=self._compute_pref)
+        elif backend == "mms_tts" and is_mms_available():
+            used_device = self._mms.synthesize(sample_text, tmp_wav, model_id=str(voice.get("model_id") or "facebook/mms-tts-fas"), compute_pref=self._compute_pref)
+        elif backend == "piper" and is_piper_available() and voice.get("model_id"):
+            self._piper.synthesize(sample_text, tmp_wav, onnx_path=str(voice["model_id"]))
+        elif backend in ("os_sapi", "os_say", "espeak_ng"):
+            synthesize_os_tts(sample_text, tmp_wav, voice_model=voice.get("model_id"))
+        else:
+            used_backend = "os_sapi" if os.name == "nt" else ("os_say" if shutil.which("say") else "espeak_ng")
+            synthesize_os_tts(sample_text, tmp_wav, voice_model=None)
+
+        dur_ms = polish_sentence_wav(tmp_wav, fade_ms=8.0, target_db=-18.0)
+        os.replace(tmp_wav, out_wav)
+        return {
+            "voice_id": voice["voice_id"],
+            "wav_path": str(out_wav),
+            "duration_ms": dur_ms,
+            "backend": used_backend,
+            "device": used_device,
+        }
+
     def export_audio(self, payload: dict[str, Any]) -> dict[str, Any]:
         doc_id = str(payload["doc_id"])
         fmt = str(payload.get("format") or "mp3").lower()
@@ -640,11 +676,17 @@ class NarrationService:
         out_path = Path(payload["output_path"]) if payload.get("output_path") else (self.exports_dir / f"{slug}_{time.strftime('%Y%m%d_%H%M%S')}.{fmt}")
         out_path.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg_bin = shutil.which("ffmpeg") or "ffmpeg"
+        page_labels = {int(pg["page_index"]): str(pg.get("section_title") or pg.get("label") or f"Page {int(pg['page_index']) + 1}") for pg in (doc_ir.get("pages") or [])}
 
         with tempfile.TemporaryDirectory(prefix="tw_nar_exp_") as td:
             raw_wav = Path(td) / "merged.wav"
             parts: list[np.ndarray] = []
             sr_ref: int | None = None
+            chapters: list[tuple[str, int, int]] = []
+            cur_samples = 0
+            cur_pg: int | None = None
+            cur_pg_start_ms = 0
+
             for i, item in enumerate(flat):
                 self._emit("narration.progress", {"phase": "export", "pct": int(10 + 75 * (i + 1) / len(flat)), "message": f"Synthesizing {i + 1}/{len(flat)}"})
                 res = self._synth_one(doc_id, item, voice, target_lang, doc_ir.get("norm_rules_version", NORM_RULES_VERSION))
@@ -653,17 +695,49 @@ class NarrationService:
                     sr_ref = sr
                 if d.shape[1] > 1:
                     d = d.mean(axis=1, keepdims=True)
+                pg_i = int(item["page_index"])
+                if cur_pg is None:
+                    cur_pg = pg_i
+                    cur_pg_start_ms = 0
+                elif pg_i != cur_pg:
+                    end_ms = int(round((cur_samples / float(sr_ref)) * 1000.0 / speed))
+                    chapters.append((page_labels.get(cur_pg, f"Page {cur_pg + 1}"), cur_pg_start_ms, max(cur_pg_start_ms + 1, end_ms)))
+                    cur_pg = pg_i
+                    cur_pg_start_ms = end_ms
                 parts.append(d)
+                cur_samples += len(d)
                 if i < len(flat) - 1:
                     pm = para_pause if item["is_paragraph_end"] else sent_pause
                     if pm > 0:
-                        parts.append(np.zeros((int(sr_ref * pm / 1000.0), 1), dtype=np.float32))
+                        sil = np.zeros((int(sr_ref * pm / 1000.0), 1), dtype=np.float32)
+                        parts.append(sil)
+                        cur_samples += len(sil)
+
+            if cur_pg is not None and sr_ref:
+                total_ms = int(round((cur_samples / float(sr_ref)) * 1000.0 / speed))
+                chapters.append((page_labels.get(cur_pg, f"Page {cur_pg + 1}"), cur_pg_start_ms, max(cur_pg_start_ms + 1, total_ms)))
+
             merged = np.concatenate(parts, axis=0)
             sf.write(str(raw_wav), merged, sr_ref or 22050, subtype="PCM_16")
 
             spd_filter, filter_name = build_speed_filter(speed, ffmpeg_bin)
             af_parts = [p for p in (spd_filter, "loudnorm=I=-18:TP=-1.5:LRA=11") if p]
             cmd = [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "warning", "-i", str(raw_wav)]
+
+            if fmt == "m4b" and chapters:
+                ffmeta = Path(td) / "chapters.ffmeta"
+                lines = [
+                    ";FFMETADATA1",
+                    f"title={str(doc_ir.get('title') or 'Narration').replace(chr(10), ' ')}",
+                ]
+                if doc_ir.get("author"):
+                    lines.append(f"artist={str(doc_ir['author']).replace(chr(10), ' ')}")
+                for ch_title, st_ms, en_ms in chapters:
+                    safe_t = ch_title.replace("=", "\\=").replace(";", "\\;").replace("#", "\\#").replace("\n", " ")
+                    lines.extend(["[CHAPTER]", "TIMEBASE=1/1000", f"START={st_ms}", f"END={en_ms}", f"title={safe_t}"])
+                ffmeta.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                cmd += ["-i", str(ffmeta), "-map_metadata", "1"]
+
             if af_parts:
                 cmd += ["-af", ",".join(af_parts)]
             if fmt == "mp3":
@@ -676,4 +750,4 @@ class NarrationService:
             info = sf.info(str(raw_wav))
             dur_sec = round((info.frames / info.samplerate) / speed, 2)
         self._emit("narration.progress", {"phase": "export", "pct": 100, "message": "Export complete."})
-        return {"output_path": str(out_path), "duration_sec": dur_sec, "chapters": len(doc_ir.get("pages") or []), "speed_filter": filter_name}
+        return {"output_path": str(out_path), "duration_sec": dur_sec, "chapters": len(chapters), "format": fmt, "speed_filter": filter_name}

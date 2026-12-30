@@ -71,10 +71,19 @@ class KokoroBackend:
 
         self.device = select_tts_device("kokoro", compute_pref)
         try:
-            pipe = KPipeline(lang_code=code, device=self.device)
-        except Exception:
-            self.device = "cpu"
-            pipe = KPipeline(lang_code=code, device="cpu")
+            pipe = KPipeline(lang_code=code, device=self.device, repo_id="hexgrad/Kokoro-82M")
+        except BaseException as exc:
+            if isinstance(exc, KeyboardInterrupt):
+                raise
+            # Try CPU fallback if GPU init failed; raise RuntimeError (never SystemExit!)
+            # so a blocked spaCy model download cannot kill the persistent worker.
+            try:
+                self.device = "cpu"
+                pipe = KPipeline(lang_code=code, device="cpu", repo_id="hexgrad/Kokoro-82M")
+            except BaseException as exc2:
+                if isinstance(exc2, KeyboardInterrupt):
+                    raise
+                raise RuntimeError(f"Kokoro pipeline init failed (check offline cache/spacy model): {exc2}") from None
         self._pipelines[code] = pipe
         return pipe
 

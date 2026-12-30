@@ -741,10 +741,30 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
     }
   });
 
-  // Export MP3/M4B/WAV
+  // One-click voice preview (does not move reading cursor/bookmark)
+  $("#nar-preview-voice")?.addEventListener("click", async () => {
+    if (!invoke || !convertFileSrc) return;
+    setStatus("Generating voice preview...");
+    try {
+      const res = await invoke("narration_call", {
+        method: "narration.preview_voice",
+        payload: { voice_id: state.voiceId || null },
+      });
+      audioEl.src = convertFileSrc(res.wav_path);
+      audioEl.playbackRate = state.speed;
+      audioEl.preservesPitch = true;
+      await audioEl.play();
+      setStatus(`Previewing ${res.backend} (${String(res.device || "cpu").toUpperCase()})`);
+    } catch (err) {
+      setStatus(`Preview error: ${err}`, true);
+    }
+  });
+
+  // Export M4B (Chapters) / MP3 / WAV
   $("#nar-export")?.addEventListener("click", async () => {
     if (!invoke || !state.doc) return;
-    setStatus("Exporting audiobook MP3...");
+    const fmt = $("#nar-export-fmt")?.value || "m4b";
+    setStatus(`Exporting audiobook ${fmt.toUpperCase()}...`);
     try {
       const res = await invoke("narration_call", {
         method: "narration.export_audio",
@@ -752,13 +772,14 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
           doc_id: state.doc.doc_id,
           voice_id: state.voiceId,
           target_lang: state.targetLang,
-          format: "mp3",
+          format: fmt,
           speed: state.speed,
           sentence_pause_ms: state.sentencePauseMs,
           paragraph_pause_ms: state.paragraphPauseMs,
         },
       });
-      setStatus(`Exported ${res.output_path} (${fmtDur(res.duration_sec)}, filter=${res.speed_filter})`);
+      const chNote = fmt === "m4b" ? ` · ${res.chapters} chapter(s)` : "";
+      setStatus(`Exported ${res.output_path} (${fmtDur(res.duration_sec)}${chNote}, filter=${res.speed_filter})`);
     } catch (err) {
       setStatus(`Export error: ${err}`, true);
     }

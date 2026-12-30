@@ -452,6 +452,7 @@ HANDLERS: dict[str, Callable[[dict], dict]] = {
     "narration.translate_window": lambda p: _get_narration_service().translate_window(p),
     "narration.run_ocr": lambda p: _get_narration_service().run_ocr(p["doc_id"]),
     "narration.register_voice": lambda p: _get_narration_service().register_voice(p),
+    "narration.preview_voice": lambda p: _get_narration_service().preview_voice(p.get("voice_id"), p.get("text")),
     "narration.delete_voice": lambda p: _get_narration_service().delete_voice(p["voice_id"]),
     "narration.synthesize_window": lambda p: _get_narration_service().synthesize_window(p),
     "narration.cancel": lambda p: _get_narration_service().cancel(p.get("gen_id")),
