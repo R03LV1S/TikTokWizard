@@ -65,3 +65,28 @@ def test_launch_py_exposes_dual_env_bootstrap():
     spec.loader.exec_module(mod)
     assert callable(getattr(mod, "install_python_worker", None))
     assert callable(getattr(mod, "install_narration_worker", None))
+
+
+def test_export_clip_project_bridge_to_render_studio(tmp_path: Path):
+    svc = NarrationService(root_dir=tmp_path / "nar")
+    os_voices = [v for v in svc.list_voices()["voices"] if v["backend"] in ("os_sapi", "os_say", "espeak_ng")]
+    vid = os_voices[0]["voice_id"] if os_voices else None
+    txt = tmp_path / "story.txt"
+    txt.write_text("First story sentence. Second sentence here.\n\nSecond paragraph content.", encoding="utf-8")
+    r = svc.ingest(str(txt))
+
+    # Paragraph scope
+    clip = svc.export_clip_project({
+        "doc_id": r["doc_id"],
+        "scope": "paragraph",
+        "page_index": 0,
+        "paragraph_index": 0,
+        "voice_id": vid,
+    })
+    assert Path(clip["audio_path"]).is_file()
+    assert Path(clip["manifest_path"]).is_file()
+    assert clip["profile"] == "speech"
+    assert len(clip["lines"]) == 2
+    assert clip["lines"][0]["start_sec"] <= clip["lines"][1]["start_sec"]
+    assert clip["word_count"] >= 5
+    svc.store.close()

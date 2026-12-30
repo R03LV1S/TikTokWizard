@@ -938,7 +938,21 @@ function saveAllSettings() {
 async function boot() {
   const dot = $("#dot"), label = $("#backend");
   studio = initRenderStudio({ invoke, convertFileSrc, listen, state, saveAllSettings, baseName });
-  narStudio = initNarrationStudio({ invoke, convertFileSrc, listen });
+  narStudio = initNarrationStudio({
+    invoke,
+    convertFileSrc,
+    listen,
+    onSendToRender(res) {
+      state.audio = res.audio_path;
+      state.audioBackup = res.audio_path;
+      state.ass = res.ass_path;
+      state.lines = res.lines || [];
+      state.words = res.words || [];
+      // Switch straight to Render Studio with Speech profile active
+      document.querySelector('[data-target="render"]')?.click();
+      studio?.activateProfile("speech");
+    },
+  });
   if (!invoke) { dot.className = "dot err"; label.textContent = "preview mode (no Tauri runtime)"; return; }
   try {
     const [info, settings] = await Promise.all([invoke("app_info"), invoke("load_settings")]);

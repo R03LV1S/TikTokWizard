@@ -33,6 +33,7 @@ def test_all_studio_presets_exist():
         "emerald_plasma", "cyber_radial", "phonk_drift", "viral_pill_pop",
         "lofi_vinyl", "hyperpop_nova", "minimal_glass", "inferno_ember",
         "arctic_ribbon", "golden_ballad",
+        "clean_storytime", "editorial_explainer", "warm_audiobook", "bold_facts_hook",
     }
     assert expected.issubset(STUDIO_PRESETS.keys())
 

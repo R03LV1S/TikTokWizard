@@ -9,7 +9,7 @@ const fmtDur = (sec) => {
 };
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
+export function initNarrationStudio({ invoke, convertFileSrc, listen, onSendToRender }) {
   const $ = (s, r = document) => r.querySelector(s);
   const root = document.querySelector('[data-view="narrate"]');
   if (!root) return null;
@@ -759,6 +759,35 @@ export function initNarrationStudio({ invoke, convertFileSrc, listen }) {
       setStatus(`Preview error: ${err}`, true);
     }
   });
+
+  async function sendToRenderStudio(scope) {
+    if (!invoke || !state.doc) return;
+    const cur = currentItem();
+    if (!cur) return;
+    setStatus(`Building ${scope} clip for Render Studio...`);
+    try {
+      const res = await invoke("narration_call", {
+        method: "narration.export_clip_project",
+        payload: {
+          doc_id: state.doc.doc_id,
+          scope,
+          page_index: cur.page_index,
+          paragraph_index: cur.paragraph_index,
+          voice_id: state.voiceId,
+          target_lang: state.targetLang,
+          translate_on: state.translateOn,
+          sentence_pause_ms: state.sentencePauseMs,
+          paragraph_pause_ms: state.paragraphPauseMs,
+        },
+      });
+      setStatus(`Sent ${scope} (${fmtDur(res.duration_sec)}) to Render Studio.`);
+      onSendToRender?.(res);
+    } catch (err) {
+      setStatus(`Send error: ${err}`, true);
+    }
+  }
+  $("#nar-send-para")?.addEventListener("click", () => sendToRenderStudio("paragraph"));
+  $("#nar-send-page")?.addEventListener("click", () => sendToRenderStudio("page"));
 
   // Export M4B (Chapters) / MP3 / WAV
   $("#nar-export")?.addEventListener("click", async () => {

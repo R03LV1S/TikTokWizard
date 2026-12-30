@@ -459,6 +459,7 @@ HANDLERS: dict[str, Callable[[dict], dict]] = {
     "narration.unload_models": lambda p: _get_narration_service().unload_models(),
     "narration.reset": lambda p: _get_narration_service().reset(p["scope"], bool(p.get("confirmed", False))),
     "narration.export_audio": lambda p: _get_narration_service().export_audio(p),
+    "narration.export_clip_project": lambda p: _get_narration_service().export_clip_project(p),
 }
 
 

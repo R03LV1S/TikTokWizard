@@ -233,6 +233,35 @@ STUDIO_PRESETS: dict[str, dict[str, Any]] = {
         "lyrics": {"style": "neon_glow", "highlight_color": "#ffd166", "base_color": "#e6e0f0", "y": 0.65, "glow": 16.0},
         "overlays": {"progress_color": "#ffd166", "vignette": 0.55},
     },
+    # Speech / Narration Studio Presets (calm, zero shake/flash, high caption legibility)
+    "clean_storytime": {
+        "background": {"mode": "gradient", "color1": "#111827", "color2": "#05070d", "bg_color": "#05070d", "beat_zoom": 0.0, "beat_shake": 0.0, "ken_burns": 1.04},
+        "particles": {"type": "none"},
+        "visualizer": {"type": "glow_wave", "color1": "#25f4ee", "color2": "#60a5fa", "y": 0.90, "amplitude": 75.0, "thickness": 4.0, "glow": 12.0, "glow_strength": 0.8, "floor_reflection": False, "under_fill": True, "sensitivity": 1.1},
+        "lyrics": {"style": "pill_box", "font": "Segoe UI", "font_size": 70, "pill_color": "#0ea5e9", "highlight_color": "#ffffff", "base_color": "#e5e7eb", "past_color": "#9ca3af", "y": 0.50, "pop_scale": 1.08, "glow": 0.0},
+        "overlays": {"progress_enabled": True, "progress_color": "#25f4ee", "vignette": 0.35, "beat_flash": 0.0, "chromatic_aberration": 0.0, "grain": 0.0},
+    },
+    "editorial_explainer": {
+        "background": {"mode": "gradient", "color1": "#1b2028", "color2": "#0c0f14", "bg_color": "#0c0f14", "beat_zoom": 0.0, "beat_shake": 0.0, "ken_burns": 1.05},
+        "particles": {"type": "none"},
+        "visualizer": {"type": "none"},
+        "lyrics": {"style": "underline", "font": "Segoe UI", "font_size": 68, "highlight_color": "#f8fafc", "base_color": "#94a3b8", "past_color": "#e2e8f0", "outline_width": 0.0, "shadow_depth": 4.0, "y": 0.48, "glow": 0.0},
+        "overlays": {"progress_enabled": True, "progress_color": "#38bdf8", "vignette": 0.28, "beat_flash": 0.0, "chromatic_aberration": 0.0, "grain": 0.01},
+    },
+    "warm_audiobook": {
+        "background": {"mode": "gradient", "color1": "#291c12", "color2": "#0d0906", "bg_color": "#0d0906", "beat_zoom": 0.0, "beat_shake": 0.0, "ken_burns": 1.03},
+        "particles": {"type": "fireflies", "color": "#ffd28a", "color2": "#ffab5c", "count": 42, "speed": 0.35, "beat_pulse": 0.0},
+        "visualizer": {"type": "dual_wave", "color1": "#ffd28a", "color2": "#c97a3d", "y": 0.88, "amplitude": 60.0, "thickness": 3.5, "glow": 10.0, "glow_strength": 0.7, "sensitivity": 1.0},
+        "lyrics": {"style": "word_highlight", "font": "Georgia", "font_size": 66, "highlight_color": "#ffd28a", "base_color": "#d6c8b8", "past_color": "#f5ece0", "outline_width": 0.0, "shadow_depth": 5.0, "y": 0.50, "glow": 0.0},
+        "overlays": {"progress_enabled": True, "progress_color": "#ffd28a", "vignette": 0.48, "beat_flash": 0.0, "chromatic_aberration": 0.0, "grain": 0.04, "tint_color": "#ffb366", "tint_strength": 0.05},
+    },
+    "bold_facts_hook": {
+        "background": {"mode": "solid", "bg_color": "#090d16", "beat_zoom": 0.0, "beat_shake": 0.0, "ken_burns": 1.0},
+        "particles": {"type": "none"},
+        "visualizer": {"type": "bars", "color1": "#facc15", "color2": "#fb923c", "y": 0.94, "amplitude": 70.0, "thickness": 8.0, "glow": 6.0, "glow_strength": 0.6, "sensitivity": 1.0},
+        "lyrics": {"style": "word_pop", "casing": "upper", "font": "Impact", "font_size": 78, "highlight_color": "#facc15", "base_color": "#ffffff", "past_color": "#cbd5e1", "outline_width": 5.0, "y": 0.46, "pop_scale": 1.14, "glow": 0.0},
+        "overlays": {"progress_enabled": True, "progress_color": "#facc15", "vignette": 0.30, "beat_flash": 0.0, "chromatic_aberration": 0.0, "grain": 0.0},
+    },
 }
 
 

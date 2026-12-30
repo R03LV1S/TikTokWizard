@@ -287,7 +287,11 @@
                 <button id="nar-font-dec" class="glass tb-btn" title="Smaller text">A−</button>
                 <button id="nar-font-inc" class="glass tb-btn" title="Larger text">A+</button>
               </div>
-              <button id="nar-add-bm" class="glass tb-btn" style="color:#ffd166" title="Add bookmark (B)">★ Bookmark</button>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <button id="nar-send-para" class="glass tb-btn" style="color:var(--accent-2)" title="Send current paragraph to Render Studio (Speech profile)">🎬 Para → Render</button>
+                <button id="nar-send-page" class="glass tb-btn" title="Send current page to Render Studio (Speech profile)">🎬 Page → Render</button>
+                <button id="nar-add-bm" class="glass tb-btn" style="color:#ffd166" title="Add bookmark (B)">★ Bookmark</button>
+              </div>
             </div>
             <div id="nar-reader" class="nar-reader"></div>
             <div id="nar-bookmarks" class="nar-bookmarks"></div>

@@ -751,3 +751,148 @@ class NarrationService:
             dur_sec = round((info.frames / info.samplerate) / speed, 2)
         self._emit("narration.progress", {"phase": "export", "pct": 100, "message": "Export complete."})
         return {"output_path": str(out_path), "duration_sec": dur_sec, "chapters": len(chapters), "format": fmt, "speed_filter": filter_name}
+
+    def export_clip_project(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Bridge Narration Studio -> Sync Editor / Render Studio.
+
+        Merges the active paragraph or full page into a single WAV + alignment_manifest.json
+        using exact cached WAV durations (and real SAPI word_timings when available).
+        """
+        doc_id = str(payload["doc_id"])
+        scope = str(payload.get("scope") or "paragraph").lower()
+        pg_idx = int(payload.get("page_index", 0))
+        para_idx = int(payload.get("paragraph_index", 0))
+        sent_pause = max(0, int(payload.get("sentence_pause_ms", 180)))
+        para_pause = max(0, int(payload.get("paragraph_pause_ms", 550)))
+        voice = self._find_voice(payload.get("voice_id"))
+        target_lang = str(payload.get("target_lang") or "en")
+        translate_on = bool(payload.get("translate_on", False))
+
+        doc_ir = self._load_doc_ir(doc_id)
+        src_lang = str(doc_ir.get("detected_lang") or "en").lower()
+        flat = _flatten_sentences(doc_ir)
+        if scope == "page":
+            selected = [it for it in flat if it["page_index"] == pg_idx]
+        else:
+            selected = [it for it in flat if it["page_index"] == pg_idx and it["paragraph_index"] == para_idx]
+        if not selected:
+            raise ValueError(f"No speakable sentences found for {scope} at page {pg_idx + 1}.")
+
+        tcache = None
+        t_rev = "none"
+        if translate_on and target_lang.lower() != src_lang and is_translator_available():
+            tcache = TranslationCache(self.docs_dir / self._doc_slug(doc_id), target_lang)
+            t_rev = TRANSLATOR_REV
+
+        slug = f"nar_{self._doc_slug(doc_id)[:12]}_p{pg_idx}_a{para_idx if scope != 'page' else 'all'}"
+        proj_dir = self.root.parent / "projects" / slug
+        out_dir = proj_dir / "out"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        wav_out = proj_dir / f"{slug}.wav"
+        manifest_out = out_dir / "alignment_manifest.json"
+        ass_out = out_dir / "karaoke.ass"
+
+        parts: list[np.ndarray] = []
+        sr_ref: int | None = None
+        cur_sec = 0.0
+        lines: list[dict[str, Any]] = []
+        all_words: list[dict[str, Any]] = []
+        dirty_tx = False
+
+        for i, item in enumerate(selected):
+            eff_item = dict(item)
+            display_text = item["raw_text"]
+            if tcache is not None:
+                sha = item["para_sha256"]
+                ent = tcache.get(sha)
+                if ent is None:
+                    pg = doc_ir["pages"][item["page_index"]]
+                    orig_p = next((pp for pp in pg["paragraphs"] if pp["paragraph_index"] == item["paragraph_index"]), None)
+                    if orig_p:
+                        tx, sents = self._translator.translate_paragraph_to_sentences(orig_p["raw_text"], src_lang, target_lang, self._compute_pref)
+                        tcache.put(sha, tx, sents)
+                        ent = tcache.get(sha)
+                        dirty_tx = True
+                if ent and ent.get("sentences"):
+                    si = min(item["sentence_index"], len(ent["sentences"]) - 1)
+                    eff_item["spoken_text"] = ent["sentences"][si]["spoken_text"]
+                    display_text = ent["sentences"][si]["raw_text"]
+
+            res = self._synth_one(doc_id, eff_item, voice, target_lang, doc_ir.get("norm_rules_version", NORM_RULES_VERSION), translator_rev=t_rev)
+            d, sr = sf.read(res["wav_path"], dtype="float32", always_2d=True)
+            if sr_ref is None:
+                sr_ref = sr
+            if d.shape[1] > 1:
+                d = d.mean(axis=1, keepdims=True)
+            dur = len(d) / float(sr_ref)
+            s_start = round(cur_sec, 3)
+            s_end = round(cur_sec + dur, 3)
+
+            # Build word timings: use real backend word_timings if present, else proportional char-weight split
+            raw_wt = res.get("word_timings")
+            tokens = display_text.split() or [display_text]
+            line_words: list[dict[str, Any]] = []
+            if raw_wt and len(raw_wt) == len(tokens):
+                for tok, wt in zip(tokens, raw_wt, strict=True):
+                    ws = round(s_start + float(wt.get("start_ms", 0)) / 1000.0, 3)
+                    we = round(min(s_end, max(ws + 0.04, s_start + float(wt.get("end_ms", 120)) / 1000.0)), 3)
+                    entry = {"text": tok, "word": tok, "start_sec": ws, "end_sec": we, "line_index": i}
+                    line_words.append(entry)
+                    all_words.append(entry)
+            else:
+                weights = [max(1, len(tok)) for tok in tokens]
+                wsum = float(sum(weights))
+                tcur = s_start
+                for tok, wgt in zip(tokens, weights, strict=True):
+                    wdur = dur * (wgt / wsum)
+                    ws = round(tcur, 3)
+                    tcur += wdur
+                    we = round(min(s_end, max(ws + 0.03, tcur)), 3)
+                    entry = {"text": tok, "word": tok, "start_sec": ws, "end_sec": we, "line_index": i}
+                    line_words.append(entry)
+                    all_words.append(entry)
+
+            lines.append({
+                "text": display_text,
+                "start_sec": s_start,
+                "end_sec": s_end,
+                "words": line_words,
+            })
+            parts.append(d)
+            cur_sec += dur
+            if i < len(selected) - 1:
+                pm = para_pause if item["is_paragraph_end"] else sent_pause
+                if pm > 0:
+                    sil = np.zeros((int(sr_ref * pm / 1000.0), 1), dtype=np.float32)
+                    parts.append(sil)
+                    cur_sec += len(sil) / float(sr_ref)
+
+        if dirty_tx and tcache is not None:
+            tcache.flush()
+
+        merged = np.concatenate(parts, axis=0)
+        sf.write(str(wav_out), merged, sr_ref or 22050, subtype="PCM_16")
+        manifest = {
+            "source": "narration_studio",
+            "doc_id": doc_id,
+            "title": doc_ir.get("title") or "Narration Clip",
+            "scope": scope,
+            "duration_sec": round(cur_sec, 3),
+            "lines": lines,
+            "words": all_words,
+        }
+        tmp_m = manifest_out.with_suffix(".json.tmp")
+        tmp_m.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp_m, manifest_out)
+        return {
+            "project_dir": str(proj_dir),
+            "audio_path": str(wav_out),
+            "manifest_path": str(manifest_out),
+            "ass_path": str(ass_out),
+            "title": doc_ir.get("title") or "Narration Clip",
+            "duration_sec": round(cur_sec, 3),
+            "lines": lines,
+            "words": all_words,
+            "word_count": len(all_words),
+            "profile": "speech",
+        }

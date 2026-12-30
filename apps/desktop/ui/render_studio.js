@@ -121,6 +121,35 @@ const TEMPLATES = [
     lyrics: { style: "neon_glow", highlight_color: "#ffd166", base_color: "#e6e0f0", y: 0.65, glow: 16 },
     overlays: { cover_enabled: false, progress_color: "#ffd166", vignette: 0.55 },
   }},
+  // Speech / Narration Studio Profile Presets (calm, zero shake/flash, high caption legibility)
+  { id: "clean_storytime", profile: "speech", name: "Clean Storytime", tag: "Speech · Pill Captions", sw: ["#25f4ee", "#0ea5e9"], patch: {
+    background: { mode: "gradient", color1: "#111827", color2: "#05070d", bg_color: "#05070d", beat_zoom: 0, beat_shake: 0, ken_burns: 1.04 },
+    particles: { type: "none" },
+    visualizer: { type: "glow_wave", color1: "#25f4ee", color2: "#60a5fa", y: 0.90, amplitude: 75, thickness: 4, glow: 12, glow_strength: 0.8, floor_reflection: false, under_fill: true, sensitivity: 1.1 },
+    lyrics: { style: "pill_box", font: "Segoe UI", font_size: 70, pill_color: "#0ea5e9", highlight_color: "#ffffff", base_color: "#e5e7eb", past_color: "#9ca3af", y: 0.50, pop_scale: 1.08, glow: 0 },
+    overlays: { cover_enabled: false, progress_enabled: true, progress_color: "#25f4ee", vignette: 0.35, beat_flash: 0, chromatic_aberration: 0, grain: 0 },
+  }},
+  { id: "editorial_explainer", profile: "speech", name: "Editorial Explainer", tag: "Speech · Clean Underline", sw: ["#f8fafc", "#38bdf8"], patch: {
+    background: { mode: "gradient", color1: "#1b2028", color2: "#0c0f14", bg_color: "#0c0f14", beat_zoom: 0, beat_shake: 0, ken_burns: 1.05 },
+    particles: { type: "none" },
+    visualizer: { type: "none" },
+    lyrics: { style: "underline", font: "Segoe UI", font_size: 68, highlight_color: "#f8fafc", base_color: "#94a3b8", past_color: "#e2e8f0", outline_width: 0, shadow_depth: 4, y: 0.48, glow: 0 },
+    overlays: { cover_enabled: false, progress_enabled: true, progress_color: "#38bdf8", vignette: 0.28, beat_flash: 0, chromatic_aberration: 0, grain: 0.01 },
+  }},
+  { id: "warm_audiobook", profile: "speech", name: "Warm Audiobook", tag: "Speech · Serif + Fireflies", sw: ["#ffd28a", "#c97a3d"], patch: {
+    background: { mode: "gradient", color1: "#291c12", color2: "#0d0906", bg_color: "#0d0906", beat_zoom: 0, beat_shake: 0, ken_burns: 1.03 },
+    particles: { type: "fireflies", color: "#ffd28a", color2: "#ffab5c", count: 42, speed: 0.35, beat_pulse: 0 },
+    visualizer: { type: "dual_wave", color1: "#ffd28a", color2: "#c97a3d", y: 0.88, amplitude: 60, thickness: 3.5, glow: 10, glow_strength: 0.7, sensitivity: 1.0 },
+    lyrics: { style: "word_highlight", font: "Georgia", font_size: 66, highlight_color: "#ffd28a", base_color: "#d6c8b8", past_color: "#f5ece0", outline_width: 0, shadow_depth: 5, y: 0.50, glow: 0 },
+    overlays: { cover_enabled: false, progress_enabled: true, progress_color: "#ffd28a", vignette: 0.48, beat_flash: 0, chromatic_aberration: 0, grain: 0.04, tint_color: "#ffb366", tint_strength: 0.05 },
+  }},
+  { id: "bold_facts_hook", profile: "speech", name: "Bold Facts / Hook", tag: "Speech · High-Contrast Pop", sw: ["#facc15", "#fb923c"], patch: {
+    background: { mode: "solid", bg_color: "#090d16", beat_zoom: 0, beat_shake: 0, ken_burns: 1.0 },
+    particles: { type: "none" },
+    visualizer: { type: "bars", color1: "#facc15", color2: "#fb923c", y: 0.94, amplitude: 70, thickness: 8, glow: 6, glow_strength: 0.6, sensitivity: 1.0 },
+    lyrics: { style: "word_pop", casing: "upper", font: "Impact", font_size: 78, highlight_color: "#facc15", base_color: "#ffffff", past_color: "#cbd5e1", outline_width: 5, y: 0.46, pop_scale: 1.14, glow: 0 },
+    overlays: { cover_enabled: false, progress_enabled: true, progress_color: "#facc15", vignette: 0.30, beat_flash: 0, chromatic_aberration: 0, grain: 0 },
+  }},
 ];
 
 const VIZ_STYLES = [
@@ -1057,7 +1086,15 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     document.querySelectorAll(".rs-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
 
     if (activeTab === "templates") {
-      body.innerHTML = `<div class="rs-preset-grid">${TEMPLATES.map((t) =>
+      const activeProf = cfg.profile || "music";
+      const filtered = TEMPLATES.filter((t) => (t.profile || "music") === activeProf);
+      body.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">` +
+        `<span class="muted" style="font-size:.76em">Profile</span>` +
+        `<div class="glass-inset" style="display:inline-flex;padding:2px;border-radius:999px;gap:2px">` +
+        `<button class="mode-pill ${activeProf === "music" ? "active" : ""}" data-rs-prof="music">🎵 Music</button>` +
+        `<button class="mode-pill ${activeProf === "speech" ? "active" : ""}" data-rs-prof="speech">🎙 Speech</button>` +
+        `</div></div>` +
+        `<div class="rs-preset-grid">${filtered.map((t) =>
         `<button class="rs-preset-card ${cfg.preset === t.id ? "active" : ""}" data-preset="${t.id}">` +
         `<i class="rs-swatch" style="background:linear-gradient(135deg,${t.sw[0]},${t.sw[1]})"></i>` +
         `<div><b>${t.name}</b><small>${t.tag}</small></div></button>`).join("")}</div>` +
@@ -1067,11 +1104,17 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
         (userPresets.length ? `<div class="rs-user-presets">${userPresets.map((p, i) =>
           `<div class="rs-up-row"><button data-load-up="${i}" class="rs-up-load">${p.name}</button><button data-del-up="${i}" class="rs-up-del">×</button></div>`).join("")}</div>` : `<div class="muted" style="font-size:.78em;margin-top:6px">No saved custom presets yet.</div>`) +
         `</div>`;
+      body.querySelectorAll("[data-rs-prof]").forEach((pb) => pb.addEventListener("click", () => {
+        cfg.profile = pb.dataset.rsProf;
+        persist(); renderInspector();
+      }));
       body.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => {
         const tpl = TEMPLATES.find((x) => x.id === btn.dataset.preset);
         if (!tpl) return;
+        const prof = tpl.profile || "music";
         cfg = deepMerge(DEFAULT_CFG, tpl.patch);
         cfg.preset = tpl.id;
+        cfg.profile = prof;
         cfg.overlays.handle_text = cfg.overlays.handle_text || "";
         $("#rs-preset-badge").textContent = tpl.name;
         persist(); renderInspector();
@@ -1366,6 +1409,23 @@ export function initRenderStudio({ invoke, convertFileSrc, listen, state, saveAl
     onProjectChange() {
       loadedAudioPath = null;
       ensureAudioLoaded();
+    },
+    activateProfile(profileName = "speech") {
+      cfg.profile = profileName;
+      const curTpl = TEMPLATES.find((t) => t.id === cfg.preset);
+      if (!curTpl || (curTpl.profile || "music") !== profileName) {
+        const fallback = TEMPLATES.find((t) => (t.profile || "music") === profileName);
+        if (fallback) {
+          cfg = deepMerge(DEFAULT_CFG, fallback.patch);
+          cfg.preset = fallback.id;
+          cfg.profile = profileName;
+          if ($("#rs-preset-badge")) $("#rs-preset-badge").textContent = fallback.name;
+        }
+      }
+      loadedAudioPath = null;
+      ensureAudioLoaded();
+      persist();
+      renderInspector();
     },
     onLogLine(msg) {
       if (!rendering) return;
