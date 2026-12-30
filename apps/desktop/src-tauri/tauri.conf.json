@@ -3,7 +3,7 @@
   "productName": "TikTok Wizard",
   "identifier": "com.r03lv1s.tiktokwizard",
   "version": "2.0.0",
-  "build": { "frontendDist": "../ui", "devUrl": "http://localhost:1420" },
+  "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
