@@ -8,7 +8,8 @@ license.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset"] }
+tauri = { version = "2", features = ["protocol-asset", "updater"] }
+tauri-plugin-updater = "1"
 serde.workspace = true
 serde_json.workspace = true
 rfd = "0.15"

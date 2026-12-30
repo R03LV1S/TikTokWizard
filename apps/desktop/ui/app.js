@@ -237,7 +237,7 @@ function startPlaybackLoop(audioEl) {
       if (hit) {
         activeLine = c.line;
         const row = c.el.closest(".word-line");
-        if (row && row !== lastScrolledRow) {
+        if (!tlLocked && row && row !== lastScrolledRow) {
           lastScrolledRow = row;
           row.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
         }
@@ -258,7 +258,7 @@ function startPlaybackLoop(audioEl) {
       }
     }
     const ph = $("#tl-playhead");
-    if (ph && tlLine && tlWinEnd > tlWinStart) {
+    if (!tlLocked && ph && tlLine && tlWinEnd > tlWinStart) {
       const pct = ((t - tlWinStart) / (tlWinEnd - tlWinStart)) * 100;
       ph.style.left = pct >= 0 && pct <= 100 ? `${pct}%` : "-4px";
     }
@@ -349,7 +349,7 @@ $("#btn-stop-preview").addEventListener("click", () => {
   const audioEl = $("#sync-audio");
   if (audioEl) { audioEl.currentTime = 0; $("#sync-clock").textContent = `0:00.00 / ${fmtClock(audioEl.duration || 0)}`; }
 });
-let tlLine = null, tlWinStart = 0, tlWinEnd = 1, tlPad = 0.5, tlPanOffset = 0;
+let tlLine = null, tlWinStart = 0, tlWinEnd = 1, tlPad = 0.5, tlPanOffset = 0, tlLocked = false;
 function renderDragTimeline(line, keepPan = false) {
   const track = $("#drag-timeline");
   if (!line || !line.words?.length) return;
@@ -411,12 +411,20 @@ function renderDragTimeline(line, keepPan = false) {
     b.innerHTML = `<span class="tl-handle left"></span>${w.text || w.word || ""}${warnHtml}<span class="tl-handle right"></span>`;
 
     const startDrag = (mode) => (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
-      // Select immediately so #wi-text and Auto-Snap always track timeline clicks
-      selectWord(w, ln);
+      // Select the word for the inspector WITHOUT re-rendering the timeline.
+      // Re-rendering here (selectWord -> renderDragTimeline) removes and recreates
+      // every .tl-bubble, detaching the very bubble we are about to drag/resize.
+      // The drag handler would then style a detached node (invisible) and the word
+      // would only "jump" to its new place on mouseup, making the timeline appear
+      // to glitch/shift out from under the cursor.
+      bindWordInspector(w, line);
+      track.querySelectorAll(".tl-bubble.selected").forEach((x) => x.classList.remove("selected"));
+      b.classList.add("selected");
       const rect = track.getBoundingClientRect();
       const x0 = ev.clientX, s0 = w.start_sec, e0 = w.end_sec;
-      const allSorted = visible.map((v) => v.w).sort((a, b) => (a.start_sec ?? 0) - (b.start_sec ?? 0));
+      const allSorted = visible.map((v) => v.w).sort((x, y) => (x.start_sec ?? 0) - (y.start_sec ?? 0));
       const wi = allSorted.indexOf(w);
       const minBound = wi > 0 ? (allSorted[wi - 1].end_sec ?? 0) + 0.01 : 0;
       const maxBound = wi >= 0 && wi < allSorted.length - 1 ? Math.max(minBound + 0.05, (allSorted[wi + 1].start_sec ?? 1e9) - 0.01) : 1e9;
@@ -465,6 +473,14 @@ $("#btn-tl-zin").addEventListener("click", () => {
   tlPad = Math.max(0.15, Number((tlPad / 2).toFixed(2)));
   if (tlLine) renderDragTimeline(tlLine);
 });
+$("#btn-tl-lock").addEventListener("click", () => {
+  tlLocked = !tlLocked;
+  const btn = $("#btn-tl-lock");
+  btn.classList.toggle("active", tlLocked);
+  btn.textContent = tlLocked ? "🔒 Locked" : "🔓 Lock";
+  btn.style.borderColor = tlLocked ? "rgba(255,45,111,.6)" : "rgba(37,244,238,.35)";
+  btn.style.background = tlLocked ? "rgba(255,45,111,.2)" : "";
+});
 function jumpTimelineWord(delta) {
   const flat = [];
   for (const ln of (state.lines || [])) {
@@ -507,7 +523,7 @@ const seekTimelineAt = (ev, playAfter = true) => {
   previewEnd = null;
   audioEl.currentTime = t;
   const ph = $("#tl-playhead");
-  if (ph) ph.style.left = `${ratio * 100}%`;
+  if (!tlLocked && ph) ph.style.left = `${ratio * 100}%`;
   $("#sync-clock").textContent = `${fmtClock(t)} / ${fmtClock(audioEl.duration || 0)}`;
   if ($("#vp-sec")) $("#vp-sec").textContent = `${t.toFixed(2)}s`;
   if (playAfter) {
@@ -739,9 +755,11 @@ function selectLine(line) {
   renderSyncEditor();
 }
 
-function selectWord(w, line) {
+// Bind the word inspector (text field, manual bar, auto-snap) to a word/line
+// WITHOUT re-rendering the timeline. Used by both click-to-select (selectWord)
+// and drag-start (startDrag) so the inspector always tracks the dragged word.
+function bindWordInspector(w, line) {
   selectedTarget = w;
-  renderDragTimeline(line);
   $("#wi-text").value = w.text || w.word || "";
   $("#wi-text").onchange = () => {
     w.text = $("#wi-text").value;
@@ -792,7 +810,12 @@ function selectWord(w, line) {
       btn.textContent = "✨ Auto-Snap";
     }
   };
+}
+
+function selectWord(w, line) {
+  bindWordInspector(w, line);
   renderSyncEditor();
+  renderDragTimeline(line);
 }
 
 let editorStatusTimer = null;

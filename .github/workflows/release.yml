@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    outputs:
+      artifact-name: ${{ steps.artifact-name.outputs.name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system dependencies (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.0-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf curl wget
+
+      - name: Set artifact name
+        id: artifact-name
+        run: |
+          case ${{ matrix.os }} in
+            windows-latest) echo "name=tiktokwizard-windows-x64" >> $GITHUB_OUTPUT ;;
+            ubuntu-latest)  echo "name=tiktokwizard-linux-x64" >> $GITHUB_OUTPUT ;;
+            macos-latest)   echo "name=tiktokwizard-macos-x64" >> $GITHUB_OUTPUT ;;
+          esac
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --config apps/desktop/src-tauri/tauri.conf.json
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact-name.outputs.name }}
+          path: |
+            apps/desktop/src-tauri/target/release/*.{exe,msi,AppImage,deb,dmg}
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Determine version tag
+        id: version
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "version=${TAG#v}" >> $GITHUB_OUTPUT
+
+      - name: Create latest.json update manifest
+        run: |
+          cat > release-artifacts/latest.json << MANIFEST
+          {
+            "version": "${{ steps.version.outputs.version }}",
+            "notes": "Fixed timeline drag/resize glitch, added lock button, liquid glass theme",
+            "pubkey": "DUMMY_PUBKEY_REPLACE_WITH_REAL_PUBKEY_AFTER_FIRST_SIGNING",
+            "platforms": {
+              "darwin": {
+                "signature": "",
+                "url": "https://github.com/R03LV1S/TikTokWizard/releases/download/${{ steps.version.outputs.tag }}/TikTokWizard-${{ steps.version.outputs.tag }}-macos.dmg"
+              },
+              "linux": {
+                "signature": "",
+                "url": "https://github.com/R03LV1S/TikTokWizard/releases/download/${{ steps.version.outputs.tag }}/TikTokWizard-${{ steps.version.outputs.tag }}-linux-x64.AppImage"
+              },
+              "windows": {
+                "signature": "",
+                "url": "https://github.com/R03LV1S/TikTokWizard/releases/download/${{ steps.version.outputs.tag }}/TikTokWizard-${{ steps.version.outputs.tag }}-windows-x64.exe"
+              }
+            }
+          }
+          MANIFEST
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: TikTok Wizard ${{ steps.version.outputs.tag }}
+          body: |
+            ## TikTok Wizard ${{ steps.version.outputs.tag }}
+
+            ### What's New
+            - Fixed timeline word drag/resize glitch: words now follow cursor smoothly during drag and resize
+            - Added 🔓 Lock button: freezes timeline playhead during playback so you can adjust words without the view jumping
+            - Liquid Glass theme: glossy pillbox buttons, modern dock navigation, animated specular sheen
+
+            ### Installation
+            Download the installer for your platform:
+            - Windows: `.exe` or `.msi`
+            - macOS: `.dmg`
+            - Linux: `.AppImage` or `.deb`
+          files: release-artifacts/*
+          draft: false
+          prerelease: true
