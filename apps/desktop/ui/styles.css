@@ -124,14 +124,14 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; }
   gap: 8px; padding: 10px 14px; border-radius: 999px; z-index: 6;
   background: rgba(0,0,0,.35); border: 1px solid var(--edge-dim); backdrop-filter: blur(var(--blur)) saturate(var(--sat));
   box-shadow: 0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 var(--edge); }
-.dock button { all: unset; cursor: pointer; position: relative; width: 56px; height: 56px; display: grid; place-items: center;
-  font-size: 26px; border-radius: 50%; transition: transform .25s var(--ease), background .2s, box-shadow .2s; transform-origin: bottom;
+.dock button { all: unset; cursor: pointer; position: relative; width: 52px; height: 52px; display: grid; place-items: center;
+  font-size: 24px; border-radius: 50%; transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease;
   background: var(--glass); border: 1px solid var(--edge-dim); color: var(--muted); }
-.dock button:hover { transform: scale(1.32) translateY(-8px); background: var(--glass-strong); border-color: var(--edge);
-  color: var(--accent-2); box-shadow: 0 0 18px rgba(37,244,238,.35); }
-.dock button:hover + button, .dock button:has(+ button:hover) { transform: scale(1.14) translateY(-4px); }
-.dock button.active::after { content: ""; position: absolute; bottom: -4px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--text); box-shadow: 0 0 10px var(--accent-2); }
+.dock button:hover { transform: scale(1.06); background: var(--glass-strong); border-color: rgba(37,244,238,.55);
+  color: var(--accent-2); box-shadow: 0 0 16px rgba(37,244,238,.28), inset 0 1px 0 rgba(255,255,255,.35); }
+.dock button.active { background: rgba(37,244,238,.14); border-color: rgba(37,244,238,.45); color: var(--text); }
+.dock button.active::after { content: ""; position: absolute; bottom: -5px; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
 .dock button span { position: absolute; bottom: 68px; padding: 4px 10px; border-radius: 10px; font-size: 12px;
   background: var(--glass-strong); backdrop-filter: blur(12px); opacity: 0; transform: translateY(4px);
   transition: .2s; white-space: nowrap; pointer-events: none; border: 1px solid var(--edge-dim); }
