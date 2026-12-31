@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>TikTok Wizard — Turn any song into a TikTok-ready lyric video</title>
+  <title>TikTok Wizard v2.0.0 — Turn any song or document into a TikTok-ready video</title>
   <meta name="description" content="TikTok Wizard is a free, open-source desktop app that aligns lyrics to your song word-by-word with AI, lets you fine-tune timing visually, and renders polished 9:16 lyric videos — fully offline." />
   <meta property="og:title" content="TikTok Wizard" />
   <meta property="og:description" content="AI word-level lyric alignment, a visual sync editor, and a real-time 9:16 render studio. Free & open source, runs fully on your machine." />
@@ -159,6 +159,7 @@
         <a class="btn btn-glass" href="https://github.com/R03LV1S/TikTokWizard">View source on GitHub</a>
       </div>
       <div class="badges">
+        <span class="pill">v2.0.0</span>
         <span class="pill">Windows · macOS · Linux</span>
         <span class="pill">100% local &amp; offline</span>
         <span class="pill">Free · MIT license</span>
@@ -172,11 +173,11 @@
       <p class="section-sub">A complete production pipeline in one desktop app — no cloud credits, no subscriptions, no watermarks.</p>
       <div class="grid">
         <div class="card"><span class="ico">🎯</span><h3>Auto Word Alignment</h3><p>BS-Roformer vocal stem separation, Whisper large-v3, and bidirectional dual-CTC consensus triangulate word-level timestamps to the millisecond. Self-healing GPU stack supports Intel Arc XPU, NVIDIA CUDA, and Apple Silicon.</p></div>
-        <div class="card"><span class="ico">✏️</span><h3>Visual Sync Editor</h3><p>Drag word bubbles on a zoomable, scrubbable timeline, split words across lines, nudge ±10/50&nbsp;ms, play at 0.5× speed, and re-snap lines acoustically to the vocal stem with confidence scoring.</p></div>
-        <div class="card"><span class="ico">🎬</span><h3>2027 Render Studio</h3><p>Real-time Web Audio FFT preview with 10 presets, 17 visualizers, Slow Zoom, multi-pass Bloom, custom Word &amp; Letter spacing, two-pass Z-order lyrics, 3D Lightspeed &amp; Driving-in-Snow particles, and hardware-encoded 9:16 MP4 export.</p></div>
+        <div class="card"><span class="ico">✏️</span><h3>Visual Sync Editor</h3><p>Press-and-hold panning timeline, transport deck underneath (<code>« 5s</code>, Play/Pause/Stop, <code>5s »</code>), <b>Speed</b> toggle (<code>0.25x / 0.5x / 1x</code>), prev/next word jump, hill-climb <b>Auto-Snap</b>, color-coded confidence bubbles, and <b><code>✓ Lock 1.00</code></b> for words &amp; sentences.</p></div>
+        <div class="card"><span class="ico">🎬</span><h3>Render Studio (Music &amp; Speech)</h3><p>Real-time Web Audio FFT preview with <b>Music</b> (10 presets) &amp; <b>Speech</b> (4 presets: Clean Storytime, Editorial Explainer, Warm Audiobook, Bold Facts) profiles, 17 visualizers, Slow Zoom, multi-pass Bloom, Word &amp; Letter spacing, 3D Lightspeed Warp &amp; Driving-in-Snow particles, and hardware-encoded 9:16 MP4 export.</p></div>
         <div class="card"><span class="ico">💥</span><h3>Adaptive Beat Reactivity</h3><p>Rolling-baseline kick onset detection punches hard on both quiet and brick-wall mastered MP3s — driving camera zoom, shake, beat flash, particle surges, and visualizer spikes with full 0%–400% sensitivity control.</p></div>
-        <div class="card"><span class="ico">🎙️</span><h3>AI Narration Studio</h3><p>Generate intros, outros, and voice-overs with F5-TTS voice cloning — plus a zero-setup offline Windows SAPI fallback that works out of the box.</p></div>
-        <div class="card"><span class="ico">🔒</span><h3>Private &amp; Local by Design</h3><p>Your audio and lyrics never leave your computer. AI models cache once locally; after that the entire pipeline runs offline with zero cloud credits or subscriptions.</p></div>
+        <div class="card"><span class="ico">🎙️</span><h3>Full Narration Studio</h3><p>Isolated <code>.venv-narration</code> engine ingests PDF (w/ OCR detection), EPUB, PPTX, DOCX, HTML, MD, JSON, LaTeX, and TXT. Dual-language <b>NLLB-200</b> offline translation (16 languages), Kokoro-82M / F5-TTS / MMS-TTS / Piper / SAPI voices, local voice cloning, chapterized <code>.m4b</code> export, and 1-click <b>Para/Page → Render</b> bridge.</p></div>
+        <div class="card"><span class="ico">🔒</span><h3>Private &amp; Local by Design</h3><p>Your audio, lyrics, and documents never leave your computer. AI models cache once locally; after that the entire pipeline runs offline with zero cloud credits or subscriptions.</p></div>
       </div>
     </section>
 
@@ -204,18 +205,19 @@
       </div>
       <div class="install">
         <div class="term">
-          <div class="bar"><i></i><i></i><i></i>Optional · Developers (Git · Windows)</div>
-          <pre><span class="c"># Auto-updates on every launch</span>
+          <div class="bar"><i></i><i></i><i></i>Optional · Developers (Git · Windows / macOS / Linux)</div>
+          <pre><span class="c"># Universal launcher auto-detects OS, GPU &amp; CPU</span>
 <span class="g">git clone</span> https://github.com/R03LV1S/TikTokWizard.git
 <span class="g">cd</span> TikTokWizard
-.<span class="g">\Start</span> TikTok Wizard.bat</pre>
+<span class="g">python</span> launch.py</pre>
         </div>
         <div class="term">
-          <div class="bar"><i></i><i></i><i></i>Optional · Developers (Git · macOS / Linux)</div>
-          <pre><span class="c"># Install uv if missing, then clone &amp; launch</span>
-<span class="g">curl</span> -LsSf https://astral.sh/uv/install.sh | sh
-<span class="g">git clone</span> https://github.com/R03LV1S/TikTokWizard.git
-<span class="g">cd</span> TikTokWizard &amp;&amp; <span class="g">sh</span> run.sh</pre>
+          <div class="bar"><i></i><i></i><i></i>Shortcuts (delegates to launch.py)</div>
+          <pre><span class="c"># Windows</span>
+.<span class="g">\Start</span> TikTok Wizard.bat
+
+<span class="c"># macOS / Linux</span>
+<span class="g">sh</span> run.sh</pre>
         </div>
       </div>
       <div class="req">

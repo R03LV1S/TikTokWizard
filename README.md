@@ -1,8 +1,8 @@
-# ✦ TikTok Wizard v2.0
+# ✦ TikTok Wizard v2.0.0
 
-**Turn any song into a TikTok-ready lyric video — automatic word-level alignment, a visual sync editor, and a real-time 9:16 render studio.** Desktop app for Windows, macOS, and Linux.
+**Turn any song or document into a TikTok-ready video — automatic word-level alignment, a visual sync editor, a real-time 9:16 render studio, and a full local Narration Studio.** Desktop app for Windows, macOS, and Linux.
 
-TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensus), aligns every lyric word to the beat, lets you fine-tune timing visually, and renders a polished vertical video with presets, particles, visualizers, and lyric animation — all locally on your machine.
+TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensus), aligns every lyric word to the beat, lets you fine-tune timing visually, narrates PDFs/EPUBs/decks/markdown with offline AI voices, and renders polished vertical videos with presets, particles, visualizers, and animated text — all locally on your machine.
 
 ---
 
@@ -11,23 +11,38 @@ TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensu
 | Feature | What it does |
 |---|---|
 | 🎯 **Auto Alignment** | Greenfield v5.10 engine: vocal stem separation (BS-Roformer / Kim Vocal 2) → Whisper transcription → dual-CTC consensus → bidirectional triangulation. Word-level timestamps, fully offline. |
-| ✏️ **Sync Editor** | Drag-and-drop timeline, ±10/50 ms nudge buttons, 0.5× playback, manual mode, acoustic **Auto-Snap** to the vocal stem, live 9:16 preview. **New v2.0:** Lock timeline button (🔓/🔒) freezes playhead during playback. |
-| 🎬 **Render Studio** | Real-time Web Audio FFT preview with 10 presets, 17 visualizers, 7 lyric styles, particles, backdrop video/image, vinyl rig, Post-FX, TikTok UI safe-zone overlay. Hardware-encoded 9:16 MP4 via FFmpeg. |
-| 🎙️ **Narration** | F5-TTS voice generation with offline Windows SAPI fallback. |
+| ✏️ **Sync Editor** | Press-and-hold panning timeline, transport deck underneath (`« 5s`, `▶ Play`, `⏸ Pause`, `⏹ Stop`, `5s »`), labeled **Speed** toggle (`0.25x` / `0.5x` / `1x`), `◀` / `▶` prev/next word jump, single-click hill-climb **Auto-Snap**, color-coded confidence bubbles with `⚠` tooltip, and **`✓ Lock 1.00`** for individual words or entire sentences. |
+| 🎬 **Render Studio** | Real-time Web Audio FFT preview with **🎵 Music** (10 presets) & **🎙 Speech** (4 presets) profiles, 17 visualizers, 7 lyric styles, Slow Zoom, multi-pass Bloom, Word & Letter spacing, 3D Lightspeed Warp & Driving in Snow particles, adaptive kick-onset beat reactivity, draggable TikTok safe-zone overlay, and `⟲ Full Reset`. Hardware-encoded 9:16 MP4 via FFmpeg. |
+| 🎙️ **Narration Studio** | Dedicated isolated `.venv-narration` environment. Ingests `.pdf` (with scanned `needs_ocr` detection), `.epub`, `.pptx` (with speaker notes), `.docx`, `.html`, `.md`, `.json`/`.jsonl`, `.tex`/`.latex`, and `.txt`/`.csv`/`.yaml`. Toggleable Paragraph/Page Reader, dual-language **NLLB-200** offline translation (16 languages), GPU-first **Kokoro-82M** / **F5-TTS** / **MMS-TTS** + CPU **Piper** / **Windows SAPI**, local voice cloning (consent + SHA-256), persistent SQLite WAL bookmarks, **chapterized `.m4b` / `.mp3` / `.wav` export** (`-18 LUFS`), and 1-click **`🎬 Para → Render` / `🎬 Page → Render`** bridge. |
 | ⚙️ **Settings** | Auto/GPU/CPU compute selection, stem-separator choice, bidirectional CTC toggle, cache & factory reset, system diagnostics. |
 
-**Supported inputs:** audio `.mp3` `.wav` `.flac` `.m4a` `.ogg` `.aac` `.opus` · lyrics `.txt` `.lrc` `.srt` `.ass`
+**Supported inputs:**
+- **Audio:** `.mp3` `.wav` `.flac` `.m4a` `.ogg` `.aac` `.opus`
+- **Lyrics:** `.txt` `.lrc` `.srt` `.ass`
+- **Documents (Narration):** `.pdf` `.epub` `.pptx` `.docx` `.html` `.md` `.json` `.jsonl` `.tex` `.latex` `.txt` `.csv` `.yaml`
 
 ---
 
-## Install — Universal Launcher (v2.0)
+## Easy Install (No Git Needed — ZIP)
 
-One command works on **Windows, macOS, and Linux**. It auto-detects your OS, GPU manufacturer, and CPU manufacturer, installs missing prerequisites, builds the app, and launches it.
+1. **Download the ZIP:** [Download TikTok Wizard (ZIP)](https://github.com/R03LV1S/TikTokWizard/archive/refs/heads/main.zip) to save `TikTokWizard-main.zip`.
+2. **Unzip the folder:** Open Downloads, right-click the ZIP, choose **Extract All... → Extract**, and open `TikTokWizard-main`.
+3. **Launch the app:**
+   - **Windows:** Double-click `Start TikTok Wizard.bat` (click **More info → Run anyway** if SmartScreen prompts).
+   - **macOS / Linux:** Run `sh run.sh` (or `python launch.py`).
 
-### Quick start
+The launcher automatically detects your OS, GPU, and CPU, bootstraps both isolated Python environments (`.venv` for Karaoke, `.venv-narration` for Narration), builds the app, and launches it.
+
+> **First run note:** The initial setup takes 3–8 minutes (downloads Rust crates, Python wheels, and AI models ~1–2 GB). Subsequent launches are instant.
+
+---
+
+## Install — Universal Launcher (v2.0.0)
+
+One command works on **Windows, macOS, and Linux**:
 
 ```bash
-# 1. Clone
+# 1. Clone (optional — makes updating easy with git pull)
 git clone https://github.com/R03LV1S/TikTokWizard.git
 cd TikTokWizard
 
@@ -35,15 +50,11 @@ cd TikTokWizard
 python launch.py
 ```
 
-**That's it.** The launcher handles everything:
-
 | Platform | What happens |
 |---|---|
 | **Windows** | Detects NVIDIA/Intel/AMD GPU → installs Rust/uv/FFmpeg if missing → `cargo build --release` → creates Desktop shortcut → launches |
 | **macOS** | Detects Apple Silicon/Intel/AMD GPU → installs via Homebrew if needed → builds universal binary → creates `.app`/Desktop shortcut → launches |
 | **Linux** | Detects NVIDIA/Intel/AMD GPU → installs via apt/dnf/pacman → builds → creates `.desktop` entry → launches |
-
-> **First run note:** The initial build takes 3–8 minutes (downloads Rust crates, Python wheels, AI models ~1–2 GB). Subsequent launches are instant.
 
 ### Non-interactive / CI mode
 
@@ -55,17 +66,15 @@ Fails fast on missing prerequisites (no prompts). Use for automated environments
 
 ---
 
-## Alternative: Pre-built installers (if you don't want to build)
+## Pre-built releases (optional)
 
-Download the latest release for your platform from **GitHub Releases**:
+When available, download pre-built installers for `v2.0.0` from **GitHub Releases**:
 
-| Platform | File |
-|---|---|
-| **Windows** | `TikTokWizard-Setup-v2.0.0-windows-x64.exe` or `.msi` |
-| **macOS** | `TikTokWizard-v2.0.0-macos.dmg` |
-| **Linux** | `TikTokWizard-v2.0.0-linux-x64.AppImage` or `.deb` |
+- **Windows:** `.exe` / `.msi`
+- **macOS:** `.dmg`
+- **Linux:** `.AppImage` / `.deb`
 
-[⬇ Download latest release](https://github.com/R03LV1S/TikTokWizard/releases/latest)
+[⬇ GitHub Releases](https://github.com/R03LV1S/TikTokWizard/releases/latest)
 
 ---
 
@@ -75,17 +84,17 @@ The universal launcher installs these automatically, but if you prefer manual se
 
 | Tool | Why | Install |
 |---|---|---|
-| **Git** | Source control, auto-updates | [git-scm.com](https://git-scm.com/) |
-| **Rust** | Builds the desktop shell | `rustup.rs` |
-| **uv** | Python 3.11 manager for AI workers | `curl -LsSf https://astral.sh/uv/install.sh \| sh` (Win: `irm https://astral.sh/uv/install.ps1 \| iex`) |
-| **FFmpeg** | Video rendering | `winget install ffmpeg` / `brew install ffmpeg` / `apt install ffmpeg` |
+| **Git** | Optional source control & updates | [git-scm.com](https://git-scm.com/) |
+| **Rust** | Builds the desktop shell | [rustup.rs](https://rustup.rs) |
+| **uv** | Python 3.11 manager for isolated AI workers | `curl -LsSf https://astral.sh/uv/install.sh \| sh` (Win: `irm https://astral.sh/uv/install.ps1 \| iex`) |
+| **FFmpeg** | Video rendering & `.m4b`/`.mp3` export | `winget install ffmpeg` / `brew install ffmpeg` / `apt install ffmpeg` |
 
 **GPU acceleration (optional but recommended):**
 
 | GPU | Support |
 |---|---|
-| NVIDIA (CUDA) | ✅ Fastest alignment |
-| Intel Arc (XPU) | ✅ Great for Intel GPUs |
+| NVIDIA (CUDA) | ✅ Fastest alignment & TTS |
+| Intel Arc (XPU) | ✅ Native Intel GPU acceleration |
 | Apple Silicon (MPS) | ✅ Native on M1/M2/M3 |
 | AMD (ROCm) | ✅ Linux support |
 | CPU only | Works, slower |
@@ -94,32 +103,48 @@ The universal launcher installs these automatically, but if you prefer manual se
 
 ## How to use
 
-The workflow flows left-to-right along the dock at the bottom:
+The workflow flows left-to-right along the dock at the bottom (with a flush hide/show toggle pill right beneath it):
 
 ### 1. 📁 Projects — Load a song
 Drop (or click) an **audio file** + **lyrics file** (plain text, one line per lyric). Click **Run Alignment**. Finished jobs appear under *Saved Projects* for reopening.
 
 ### 2. 🎯 Align — Automatic word timing
-Watch the pipeline: **Stems → Whisper → Dual-CTC → Triangulate → Export**. Live logs + elapsed timer. Stop anytime. Summary shows confidence + warnings.
+Watch the pipeline: **Stems → Whisper → Dual-CTC → Triangulate → Export**. Live logs + elapsed timer. Stop anytime. Summary shows confidence + actionable warnings.
 
 ### 3. ✏️ Editor — Fix timing by eye and ear
-- **▶ Play** with 9:16 live preview
-- Drag word bubbles on timeline, or **Manual** mode with ±10/50 ms nudge buttons
+- **Press-and-hold panning** anywhere on the timeline to move through the song smoothly
+- **Transport deck beneath the timeline:** `« 5s`, `▶ Play`, `⏸ Pause`, `⏹ Stop`, `5s »`, labeled **`Speed`** (`0.25x | 0.5x | 1x`), and **`◀` / `▶`** prev/next word jump buttons
+- **Color-coded confidence bubbles:** default (`≥ 0.91`), lime (`0.75–0.90`), yellow (`0.50–0.74`), orange (`0.25–0.49`), red (`< 0.25`) with `⚠` tooltip icon
+- **`✓ Lock 1.00`:** manually lock individual words or entire sentences to `1.00` confidence (restores default color scheme)
+- **✨ Auto-Snap:** single-click hill-climb search (~40 ms steps) against the vocal stem — never downgrades confidence
+- **Manual mode** with ±10/50 ms nudge buttons
 - **🔓 Lock** button: freezes playhead during playback so you can edit without the view jumping
-- **✨ Auto-Snap**: re-snaps a selected word acoustically against the vocal stem
+- **📊 Stack / 📏 Compress** toggle: stack vertically or compress with overlap badges
+- **Multi-select & group drag:** Ctrl/Cmd+Click toggle, Shift+Click range, drag-box lasso on empty timeline
 - Click any word/line to edit text; **Save** persists everything
 
 ### 4. 🎬 Render — Make the video
-Pick a **Preset**, fine-tune via sidebar tabs: **Backdrop**, **Particles**, **Visualizer**, **Lyrics**, **FX & Cover**, **Export**. Drag elements on canvas, toggle 📱 **Safe Zone** (TikTok UI overlay), hit **⚡ 10s Test Clip** for fast preview, then **🎬 Render Full Video**. Output MP4 lands in project folder with **Play Video** / **Open Folder**.
+- Switch between **🎵 Music** (10 presets) and **🎙 Speech** (4 narration presets: *Clean Storytime*, *Editorial Explainer*, *Warm Audiobook*, *Bold Facts / Hook*)
+- Fine-tune via sidebar tabs: **Backdrop**, **Particles** (incl. 3D Lightspeed Warp & Driving in Snow), **Visualizer** (17 styles, 100% bottom reach), **Lyrics** (7 styles, Word & Letter spacing, two-pass Z-order), **FX & Cover** (Slow Zoom, multi-pass Bloom, adaptive beat reactivity), **Export**
+- Drag elements directly on canvas, toggle 📱 **Safe Zone** (draggable TikTok UI overlay), or click **`⟲ Full Reset`**
+- Hit **⚡ 10s Test Clip** for a fast check, then **🎬 Render Full Video** (outputs 9:16 MP4)
 
-### 5. 🎙️ Narrate *(optional)*
-Type text and generate speech with F5-TTS (or offline Windows SAPI fallback) for intros, outros, voice-over.
+### 5. 🎙️ Narrate — Full local Narration Studio
+- Attach a **PDF, EPUB, PPTX, DOCX, HTML, MD, JSON/JSONL, LaTeX, or TXT/CSV/YAML** file
+- Toggle the **Paragraph/Page Reader** (`A−`/`A+`, click any sentence to jump)
+- Use the **Transport Deck** (`◀¶`, `◀S`, `▶/⏸`, `S▶`, `¶▶`, `⏹`, pitch-locked `0.5×–3.0×` Speed, live sentence/paragraph pauses; `Esc`×2 stops immediately)
+- Choose a voice engine (**Kokoro-82M**, **F5-TTS**, **MMS-TTS**, **Piper**, or **Windows SAPI**) and click **🔊 Preview Voice**
+- Translate offline with **NLLB-200** (16 languages) with dual-language Reader support
+- Register local voice-clone samples (consent attestation + SHA-256 + silence trimming)
+- Persistent **SQLite WAL bookmarks** with 3-tier fuzzy re-anchoring when a source file changes
+- Export **chapterized `.m4b` / `.mp3` / `.wav`** audiobooks (`-18 LUFS` `loudnorm`)
+- Click **`🎬 Para → Render`** or **`🎬 Page → Render`** to send narration straight into Render Studio (`Speech` profile)
 
 ### ⚙️ Settings
 - **Compute Mode** — Auto (best GPU), Force GPU, or Force CPU
 - **Stem Separator** — BS-Roformer (HQ) or Kim Vocal 2 (Fast)
 - **Bidirectional CTC Pass** — On by default
-- **Delete Cache & Logs** / **Factory Reset**
+- **Purge Cache / Reset Places / Delete Cache & Logs / Factory Reset**
 - **System Diagnostics** — Hardware + runtime report
 
 ---
@@ -134,7 +159,9 @@ Universal (Windows / macOS / Linux) desktop app. Clean-room repo.
 | IPC framing | `crates/tw-ipc` | Rust — NDJSON `tw.ipc/1` |
 | Desktop shell | `apps/desktop/src-tauri` | Tauri 2 |
 | UI | `apps/desktop/ui` | HTML/CSS/JS — Liquid Glass docked theme |
-| Worker mesh | `workers/py/tw_worker` | Python 3.11 (uv) stdio worker |
+| Worker mesh | `workers/py/tw_worker` | Python 3.11 (`uv`) stdio worker |
+| Karaoke venv | `.venv` | `torch` + `onnxruntime-directml` / CUDA / MPS |
+| Narration venv | `.venv-narration` | Isolated TTS, ingestion (`pymupdf`), NLLB-200 |
 | Engine | `workers/py/engine/src` | Greenfield v5.10 |
 | Contracts (SSOT) | `schemas/` | JSON Schema 2020-12 |
 
@@ -145,21 +172,18 @@ Universal (Windows / macOS / Linux) desktop app. Clean-room repo.
 ```sh
 cargo test                                  # tw-core + tw-ipc
 uv run --no-project --with pytest pytest tests/py/test_v2_worker_contract.py -q
-cargo run -p tiktokwizard-desktop           # shell (needs icons: `cargo tauri icon`)
+cargo run -p tiktokwizard-desktop           # shell
 ```
 
 Plan: `docs/PLAN.yaml` · Import provenance (sha256 per file): `docs/v1_import_provenance.json`
 
 ---
 
-## Auto-updates
+## Updates
 
-The app includes **Tauri Updater**. On every launch:
-1. Checks GitHub Releases for a newer version
-2. Downloads + installs silently in background
-3. Notifies you to restart when ready
-
-No manual re-downloads needed.
+To update TikTok Wizard:
+- **Git install:** run `git pull && python launch.py`
+- **ZIP install:** download the latest [main.zip](https://github.com/R03LV1S/TikTokWizard/archive/refs/heads/main.zip) or check [GitHub Releases](https://github.com/R03LV1S/TikTokWizard/releases/latest)
 
 ---
 
