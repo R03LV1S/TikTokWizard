@@ -66,7 +66,7 @@ def _align(p: dict) -> dict:
         os.environ["TW_STEM_MODEL"] = str(p["stem"])
     os.environ["TW_BIDIR_CTC"] = "1" if p.get("bidir", True) else "0"
 
-    from src.align_v2.pipeline import V5AlignmentEngine  # noqa: PLC0415
+    from src.version import create_alignment_engine  # noqa: PLC0415
 
     if os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
@@ -78,18 +78,13 @@ def _align(p: dict) -> dict:
     out_dir = base / "TikTokWizard" / "projects" / slug / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem_mode = "fast" if p.get("stem") == "kim_vocal_2" else "hq"
-    engine = V5AlignmentEngine(stem_mode=stem_mode)
-    try:
-        manifest = engine.run(
-            str(lyrics_path),
-            str(audio_path),
-            str(out_dir),
-            log=lambda msg: sys.stderr.write(f"[align] {msg}\n"),
-        )
-    except Exception:
-        import shutil  # noqa: PLC0415
-        shutil.rmtree(out_dir, ignore_errors=True)
-        raise
+    engine = create_alignment_engine(p.get("engine", "auto"), stem_mode=stem_mode)
+    manifest = engine.run(
+        str(lyrics_path),
+        str(audio_path),
+        str(out_dir),
+        log=lambda msg: sys.stderr.write(f"[align] {msg}\n"),
+    )
     return {
         "out_dir": str(out_dir),
         "manifest_path": str(out_dir / "alignment_manifest.json"),
@@ -286,7 +281,7 @@ def _snap_word(p: dict) -> dict:
 
     device = get_torch_device()
     em = extract_emissions_chunked(torch.from_numpy(np.ascontiguousarray(mono)), sr=sr, device=device)
-    _, mms_dict, blank_id, star_id = get_mms_fa()
+    _, mms_dict, star_id, blank_id = get_mms_fa()
     ids = romanized_to_ids(word.lower(), mms_dict) or [mms_dict.get("a", 1)]
     spf = (win_e - win_s) / max(1, int(em.shape[-2]))
     res = align_global_words_bidirectional(em, [ids], blank_id=blank_id, star_id=star_id, sec_per_frame=spf)

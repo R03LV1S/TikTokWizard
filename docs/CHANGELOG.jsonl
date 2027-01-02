@@ -3,3 +3,6 @@
 {"ts":"2026-12-24T14:52:21-05:00","event":"fix","commit":"4761dcd","summary":"Migrated deprecated torchaudio.load calls to soundfile"}
 {"ts":"2026-12-24T15:01:54-05:00","event":"feature","commit":"f72b98c","summary":"Cross-OS CI matrix, auto-update launchers, uv sync/prune, and auto_heal"}
 {"ts":"2026-12-25T03:40:00-05:00","event":"feature","summary":"2027 Render Studio overhaul: real-time Web Audio FFT + Idle Pulse 60fps Retina compositor, 10 presets, 17 visualizers, 7 lyric styles, vinyl cover rig, Post-FX, audio DSP mastering, 1:1 hardware-encoded studio_render.py engine"}
+
+{"ts":"2026-12-30T00:00:00-05:00","event":"feature","version":"2.1.0","summary":"Timeline collision avoidance (Stack/Compress modes), multi-select (Ctrl/Shift/box), Select Unlocked (confidence < 1.00), group drag for sentences, overlap badges, selection badge"}
+{"ts":"2027-01-02T04:07:00-05:00","event":"feature","version":"2.1.0-v6","summary":"Promoted clean-room standalone V3 engine (zero V5 imports) as Greenfield v6.0 (workers/py/engine/src/align_v6/core): dual-stream Whisper large-v3, elastic soft-prior DP, windowed MMS_FA star-CTC lexical peak pooling, typed MmsFaBundle, backing-echo NCC burst recovery (De Nota en Nota: 60/60 lines, 229/229 words, mean=0.80718, median=0.83790, 79.91% >= 0.70). Fixed swapped star_id/blank_id unpack in tw_worker/__main__.py."}

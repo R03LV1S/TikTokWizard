@@ -32,7 +32,7 @@
     </section>
     <section data-view="align" class="glass panel">
       <h1>Align</h1>
-      <p class="muted">Greenfield v5.10 dual-CTC consensus + bidirectional pass.</p>
+      <p class="muted">Greenfield v6.0 audio-first soft-prior dual-CTC consensus.</p>
       <div id="align-summary" class="glass-inset" style="display:none;margin-top:16px;padding:16px 20px;text-align:left"></div>
       <div id="align-warn-wrap" style="display:none;margin-top:12px;gap:10px;align-items:center;justify-content:center">
         <div id="align-warn" style="padding:6px 12px;border-radius:10px;font-size:.82em"></div>
@@ -113,12 +113,15 @@
             <input id="wi-text" type="text" class="wi-text" style="max-width:260px;text-align:left" placeholder="Click a word or line to edit..." />
             <button id="wi-auto-snap" class="glass" style="padding:5px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);white-space:nowrap" title="Snap timing acoustically using vocal stem">✨ Auto-Snap</button>
             <button id="wi-lock-conf" class="glass" style="padding:5px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:#31d07c;border-color:rgba(49,208,124,.35);white-space:nowrap" title="Lock selected word or line confidence to 1.00 (clears warning &amp; resets color)">✓ Lock 1.00</button>
+            <button id="btn-select-unlocked" class="glass" style="padding:5px 12px;border-radius:10px;font-size:.78em;cursor:pointer;color:var(--accent-2);border-color:rgba(37,244,238,.35);white-space:nowrap" title="Select all words with confidence < 1.00">✦ Select Unlocked</button>
             <button id="btn-save-editor" class="glass" style="padding:5px 14px;border-radius:10px;font-size:.78em;cursor:pointer;color:#31d07c;border-color:rgba(49,208,124,.4);white-space:nowrap">Save</button>
             <span id="editor-status" class="muted" style="font-size:.78em"></span>
+            <span id="selection-badge" class="glass-inset" style="display:none;padding:2px 8px;border-radius:999px;font-size:.72em;color:var(--accent-2);border-color:rgba(37,244,238,.35);white-space:nowrap"></span>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
             <button id="btn-tl-zout" class="glass" style="padding:3px 9px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom Out (show surrounding sentences)">− Zoom</button>
             <button id="btn-tl-zin" class="glass" style="padding:3px 9px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text)" title="Zoom In">+ Zoom</button>
+            <button id="btn-tl-stackmode" class="glass" style="padding:3px 9px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text);border-color:rgba(37,244,238,.35)" title="Switch to horizontal compress mode">Stack</button>
             <button id="btn-tl-lock" class="glass" style="padding:3px 9px;border-radius:8px;font-size:.76em;cursor:pointer;color:var(--text);border-color:rgba(37,244,238,.35)" title="Lock timeline position during playback (freeze playhead &amp; auto-scroll)">🔓 Lock</button>
             <span id="tl-range" class="muted mono" style="padding:0;font-size:.75em"></span>
           </div>

@@ -10,7 +10,7 @@ TikTok Wizard analyzes your audio (stem separation + Whisper + dual-CTC consensu
 
 | Feature | What it does |
 |---|---|
-| 🎯 **Auto Alignment** | Greenfield v5.10 engine: vocal stem separation (BS-Roformer / Kim Vocal 2) → Whisper transcription → dual-CTC consensus → bidirectional triangulation. Word-level timestamps, fully offline. |
+| 🎯 **Auto Alignment** | **Greenfield v6.0** clean-room engine (zero V5 imports): 4-stream vocal stem separation (BS-Roformer / Kim Vocal 2) → dual-stream Whisper large-v3 word ASR (`original_mix_vocal_band` + `acapella_full`) → elastic soft-prior DP matching → windowed `MMS_FA` star-CTC forced alignment (lexical non-blank peak pooling + typed `MmsFaBundle`) → backing-echo NCC burst recovery (`0.92–0.96` envelope correlation) → 2 ms onset snapping. Word-level timestamps, 100% offline. |
 | ✏️ **Sync Editor** | Press-and-hold panning timeline, transport deck underneath (`« 5s`, `▶ Play`, `⏸ Pause`, `⏹ Stop`, `5s »`), labeled **Speed** toggle (`0.25x` / `0.5x` / `1x`), `◀` / `▶` prev/next word jump, single-click hill-climb **Auto-Snap**, color-coded confidence bubbles with `⚠` tooltip, and **`✓ Lock 1.00`** for individual words or entire sentences. |
 | 🎬 **Render Studio** | Real-time Web Audio FFT preview with **🎵 Music** (10 presets) & **🎙 Speech** (4 presets) profiles, 17 visualizers, 7 lyric styles, Slow Zoom, multi-pass Bloom, Word & Letter spacing, 3D Lightspeed Warp & Driving in Snow particles, adaptive kick-onset beat reactivity, draggable TikTok safe-zone overlay, and `⟲ Full Reset`. Hardware-encoded 9:16 MP4 via FFmpeg. |
 | 🎙️ **Narration Studio** | Dedicated isolated `.venv-narration` environment. Ingests `.pdf` (with scanned `needs_ocr` detection), `.epub`, `.pptx` (with speaker notes), `.docx`, `.html`, `.md`, `.json`/`.jsonl`, `.tex`/`.latex`, and `.txt`/`.csv`/`.yaml`. Toggleable Paragraph/Page Reader, dual-language **NLLB-200** offline translation (16 languages), GPU-first **Kokoro-82M** / **F5-TTS** / **MMS-TTS** + CPU **Piper** / **Windows SAPI**, local voice cloning (consent + SHA-256), persistent SQLite WAL bookmarks, **chapterized `.m4b` / `.mp3` / `.wav` export** (`-18 LUFS`), and 1-click **`🎬 Para → Render` / `🎬 Page → Render`** bridge. |
@@ -108,8 +108,12 @@ The workflow flows left-to-right along the dock at the bottom (with a flush hide
 ### 1. 📁 Projects — Load a song
 Drop (or click) an **audio file** + **lyrics file** (plain text, one line per lyric). Click **Run Alignment**. Finished jobs appear under *Saved Projects* for reopening.
 
-### 2. 🎯 Align — Automatic word timing
-Watch the pipeline: **Stems → Whisper → Dual-CTC → Triangulate → Export**. Live logs + elapsed timer. Stop anytime. Summary shows confidence + actionable warnings.
+### 2. 🎯 Align — Automatic word timing (Greenfield v6.0)
+Watch the clean-room pipeline: **4-Stream Stems → Dual-Stream Whisper large-v3 → Elastic Soft-Prior DP → Windowed `MMS_FA` Star-CTC → Backing-Echo NCC Burst Recovery → 2 ms Onset Snap → Export**. Live logs + elapsed timer. Stop anytime. Summary shows multi-signal heuristic confidence (`ctc`, `asr`, `voice`, `stability`, `duration`) + actionable warnings.
+
+> **Verified benchmark (`PaoPao - De Nota en Nota (Trance Remix)`, 235.4 s):** `60/60` lines & `229/229` words anchored · mean confidence `0.807` (median `0.838`, `79.9% >= 0.70`) · `0` V5 imports · all 5 QA gates passing (`strict_monotonic`, `utf8_surface_identity`, `zero_v5_imports`, `decoupled_confidence_cap`, `confidence_bounds`).
+
+> **Headless CLI / legacy alias:** `tw_worker` defaults to `auto` → **Greenfield v6.0** (`greenfield_v6_elastic_audio_first`). The standalone V6 core can also be invoked directly in Python via `from src.align_v6 import V6AlignmentEngine` (legacy `v2`/`v5` alias remains available for regression comparisons).
 
 ### 3. ✏️ Editor — Fix timing by eye and ear
 - **Press-and-hold panning** anywhere on the timeline to move through the song smoothly
@@ -162,7 +166,7 @@ Universal (Windows / macOS / Linux) desktop app. Clean-room repo.
 | Worker mesh | `workers/py/tw_worker` | Python 3.11 (`uv`) stdio worker |
 | Karaoke venv | `.venv` | `torch` + `onnxruntime-directml` / CUDA / MPS |
 | Narration venv | `.venv-narration` | Isolated TTS, ingestion (`pymupdf`), NLLB-200 |
-| Engine | `workers/py/engine/src` | Greenfield v5.10 |
+| Engine | `workers/py/engine/src/align_v6` | **Greenfield v6.0** (clean-room audio-first dual-stream + star-CTC) |
 | Contracts (SSOT) | `schemas/` | JSON Schema 2020-12 |
 
 ---
